@@ -1,0 +1,80 @@
+.scene-f2 .tilemap::before {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 10.7% 6%,#ffe68f60,transparent 10%),
+    radial-gradient(circle at 60.3% 5%,#ffc75f6e,transparent 6%),
+    radial-gradient(circle at 45% 50%,#ffba544a,transparent 7%),
+    radial-gradient(circle at 4% 55%,#ffb64d62,transparent 7%),
+    radial-gradient(circle at 96% 50%,#ffc25f63,transparent 7%),
+    radial-gradient(circle at 11% 74%,#ffc65f5c,transparent 7%),
+    radial-gradient(circle at 82% 74%,#ffc65f66,transparent 7%);
+  mix-blend-mode:screen;animation:campLight 3.4s ease-in-out infinite alternate
+}
+
+/* 与地砖分层的可交互物件，锚点在脚底。文字打开时给物件留出位置。 */
+.piece {
+  --size:86%;position:absolute;z-index:2;width:var(--size);left:calc((100% - var(--size))/2);
+  bottom:6%;aspect-ratio:1;pointer-events:none
+}
+.piece .art { display:block;position:absolute;inset:0;width:100%;filter:drop-shadow(1px 1px .5px #30172861);transform-origin:50% 88% }
+.piece::before,.walker::before {
+  content:"";position:absolute;inset:77% 10% 0;background:radial-gradient(ellipse,#30163395 5%,#3920365e 40%,transparent 72%)
+}
+.walker::before { inset:75% 3% 1% }
+.cell.npc .piece { --size:106%;bottom:4% }
+.cell.enemy .piece { --size:96%;bottom:4% }
+.cell.enemy .art { animation:breathe 3.4s ease-in-out infinite }
+.cell.enemy:nth-child(odd) .art { animation-delay:-1.6s }
+.cell.enemy .piece[data-kind="foe.moss"] { --size:73% }
+.cell.enemy .piece[data-kind="foe.moss"] .art { animation:campSlime 3.6s ease-in-out infinite }
+.cell.enemy .piece[data-kind="foe.bat"] { --size:98%;bottom:1% }
+.cell.enemy .piece:is([data-kind="foe.bat"],[data-kind="foe.fire"],[data-kind$="Fire"]) .art { animation:campHover 2.1s ease-in-out infinite }
+.cell.boss .piece { --size:118%;bottom:1% }
+.cell.boss .piece[data-kind="foe.throne"] { --size:150% }
+.cell .piece:is([data-kind$="Door"],[data-kind="gate"],[data-kind="lift"],[data-kind="up"],[data-kind="down"],[data-kind="exit"],[data-kind="gap"],[data-kind="sealed"],[data-kind="crack"]) { --size:112%;bottom:-5% }
+.cell .piece:is([data-kind="chest"],[data-kind="emptyChest"]) { --size:106%;bottom:3% }
+.cell:is(.equip,.key,.gold) .piece { --size:74%;bottom:9% }
+.cell.gem .piece { --size:65%;bottom:14% }
+.cell.bottle .piece { --size:62%;bottom:26% }
+.cell.building .piece { display:none }
+.cell.building .tileTag { bottom:1%;box-shadow:0 0 0 1px #eaba68;color:#fff3b0 }
+.cell.npc .piece:is([data-kind="grill"],[data-kind="herbalist"]) { bottom:13%;--size:97% }
+.piece .art.stall { width:62%;inset:51% auto auto 23%;z-index:2 }
+.labelled .cell.npc .art.stall { inset:45% auto auto 24%;width:56% }
+.cell:is(.key,.chest,.gem) .piece::after {
+  content:"";position:absolute;top:21%;right:17%;width:24%;aspect-ratio:1;background:#fffce1;
+  clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
+  opacity:0;animation:campGlint 4s infinite
+}
+.cell.key .piece::after { animation-delay:-1.7s }
+.cell.gem .piece::after { animation-delay:-.8s }
+.cell .piece[data-kind="emptyChest"]:not(.opening) { opacity:.49;filter:saturate(.49) }
+.piece.opening .a-emptyChest .pixelSprite { animation:openChest .68s step-end }
+.piece.opening .prize { width:72%;inset:14%;opacity:0;filter:drop-shadow(0 0 3px #ffde75);animation:campPrize .68s ease-out }
+.labelled .cell:is(.enemy,.npc,.chest,.key,.gem,.equip,.gold,.task,.lore,.skill,.service) .piece { bottom:20% }
+.labelled .cell:is(.npc,.enemy) .piece { --size:95% }
+.scene-hall .piece[data-kind="master3"] + .tileTag { font-size:clamp(8px,1.8cqi,12px) }
+.labelled .cell.boss .piece { --size:109% }
+.labelled .cell.enemy .piece[data-kind="foe.moss"] { --size:70% }
+.cell.npc:is(.toLeft,.toRight) { z-index:5;animation:residentStep .64s ease-in-out }
+.cell.toLeft { --from:100% }
+.cell.toRight { --from:-100% }
+.cell.toLeft .piece,.cell.faceLeft .piece { scale:-1 1 }
+.cell.npc:is(.toLeft,.toRight) .art { animation:residentStride .32s ease-in-out 2 }
+.cell.npc:is(.toLeft,.toRight) .sheet-residents { animation:residentFeet .32s step-end 2 }
+.cell.gesture .art:not(.stall) { animation:greet 1.1s ease-in-out }
+@keyframes residentStep { from{translate:var(--from) 0} to{translate:0 0} }
+@keyframes residentStride { 50%{translate:0 -6%} }
+@keyframes residentFeet { 0%,80%,100%{background-position-x:var(--plant-x)} 25%{background-position-x:var(--stride-x)} }
+@keyframes greet { 0%,100%{translate:0 0} 25%,65%{translate:0 -4%} }
+@keyframes campLight { 0%,40%,70%{opacity:.53} 30%,60%,100%{opacity:1} }
+@keyframes campHover { 0%,100%{translate:0 3%} 50%{translate:0 -9%} }
+@keyframes campSlime { 0%,70%,100%{transform:scale(1)} 83%{transform:scale(1.06,.9)} 93%{transform:scale(.97,1.04)} }
+@keyframes campGlint { 0%,77%,100%{opacity:0;transform:scale(.35)} 89%{opacity:1;transform:scale(1.1)} }
+@keyframes openChest {
+  0%{background-position-x:0} 15%{background-position-x:calc(100% / 7)}
+  34%{background-position-x:calc(200% / 7);filter:drop-shadow(0 0 5px #ffb534)} 85%{background-position-x:calc(300% / 7)}
+}
+@keyframes campPrize {
+  0%,30%{opacity:0;transform:scale(.4)} 55%,80%{opacity:1;transform:translateY(-60%)}
+  100%{opacity:0;transform:translateY(-105%) scale(.7)}
+}

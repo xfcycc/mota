@@ -1,0 +1,9 @@
+node_modules/
+dist/
+/.local/
+/output/*.html
+/preview/*
+!/preview/ember-first-dialogue.mp3
+!/preview/ember-kingdom-voices.mp3
+!/preview/ember-sounds.mp3
+!/preview/mentor-actions.gif

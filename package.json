@@ -1,0 +1,13 @@
+{
+  "name": "ember-tower",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "preview": "vite preview",
+    "build": "vue-tsc --noEmit && vite build",
+    "portable": "vue-tsc --noEmit && node scripts/portable.mjs"
+  },
+  "dependencies": { "vue": "3.4.26" },
+  "devDependencies": { "vite": "5.4.21", "@vitejs/plugin-vue": "5.1.0", "typescript": "5.6.3", "vue-tsc": "2.1.6" }
+}

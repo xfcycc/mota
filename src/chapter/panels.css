@@ -1,0 +1,187 @@
+.veil {
+  position:fixed;inset:0;z-index:30;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));
+  display:flex;align-items:center;justify-content:center;background:#08091bb3;backdrop-filter:blur(5px);
+}
+.modal.panel { display:flex;flex-direction:column;max-height:100%;width:min(550px,100%);padding:8px 9px 12px;overflow:hidden;isolation:isolate;animation:pop .17s ease-out;box-shadow:var(--frame),0 12px 70px #090917b5 }
+.modal.wide { width:min(836px,100%) }
+.modal.battle { width:min(784px,max(605px,98svh),100%) }
+.modal.battle .capBar { padding:6px 10px 9px;gap:7px }
+.arenaControls { display:flex;align-items:center;gap:7px;min-width:0;flex:1 }
+.arenaControls h2 { flex:1;color:var(--gold);font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+.arenaControls h2 span { color:var(--ink);font-size:15px }
+.arenaControls .pills { margin:0;flex-wrap:nowrap }
+.arenaControls .pills button { min-width:35px;padding:4px 8px }
+@media(max-width:580px){
+  .arenaControls h2 span { display:none }
+  .arenaControls,.arenaControls .pills { gap:4px }
+  .arenaControls .pills button,.battle .capBar .small { padding:5px 6px;min-width:29px;font-size:12px }
+}
+@media(max-width:360px){ .arenaControls h2 { display:none } }
+@media(max-height:690px) and (min-width:540px){
+  .battle .combat-stage { width:min(100%,84svh);margin:auto }
+  .modal.battle .modalBody { padding:8px 12px }
+}
+.modal .capBar { padding:8px 12px 12px 15px;flex:none;margin:0 3px;border-bottom:1px solid #b9874a;color:var(--ink);background:linear-gradient(90deg,#344660bc,transparent 80%) }
+.capBar small { font-size:11px;color:var(--clay);font-weight:700;letter-spacing:.08em }
+.capBar .close { width:38px;height:38px;flex-shrink:0;font-size:24px;line-height:32px;min-height:38px;padding:0;background:#394763;border:1px solid #caa973;border-radius:3px;color:#fff3da }
+.modalBody { min-height:0;overflow:auto;overscroll-behavior:contain;padding:15px;scrollbar-width:thin;scrollbar-color:#c7aa74 transparent;overflow-wrap:anywhere }
+.modalBody>:first-child { margin-top:0 }
+.modalBody>:last-child { margin-bottom:0 }
+.modalBody .actions,.confirmation .actions { flex-wrap:wrap;justify-content:flex-end;margin:13px 0 2px }
+.modalBody .actions.stickyActions { position:sticky;bottom:-15px;padding:10px 0 max(10px,env(safe-area-inset-bottom));z-index:4;background:linear-gradient(#172037df,#172037 20%);box-shadow:0 -4px 7px #5b371a10 }
+.confirmation { z-index:40 }
+.confirmation .modal { padding:24px;width:min(384px,100%);overflow:auto }
+.prose,.speaker p,blockquote,.warning { font-size:15px;line-height:1.74;white-space:pre-line }
+.prose { margin:13px 0 }
+.subtle { font-size:13px;color:var(--muted);line-height:1.62;margin:10px 0 }
+.subhead { margin:20px 0 8px;color:var(--deep) }
+.reward,.rank4 { color:#ffce7d }
+.rank1 { color:#7af3bc }
+.rank2 { color:#79c6ff }
+.rank3 { color:#dfacff }
+.rank5,.loss { color:#ff9894 }
+.entry {
+  border:1px solid var(--line);border-radius:4px;background:#283550;
+  padding:14px;margin:12px 0;position:relative;min-width:0;
+}
+button.entry,button.report { display:block;width:100%;text-align:left;font-weight:500 }
+.entry p,.entry small,.skillIntro { margin-top:6px;font-size:14px;line-height:1.6 }
+.entry p:empty { display:none }
+.entryGrid { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(298px,100%),1fr));gap:11px;align-items:start;margin:13px 0 }
+.entryGrid .entry { margin:0 }
+.entry.done { background:#1c293e }
+.entry.done h3 { color:#97b7c2 }
+.entry.storyEntry { background:#254145;border-color:#426969 }
+.itemLine { gap:13px }
+.itemLine>div:not(.saveActions) { flex:1;min-width:0 }
+.itemLine>.art { width:48px }
+.itemLine p .art { width:22px }
+.itemLine small { font-size:13px;margin:2px 0 }
+.itemLine h3 { font-size:16px }
+.modal button.itemLine,.modal .itemLine { display:flex;align-items:center }
+.entry .itemLine+.between { margin-top:10px }
+.speaker { gap:16px;line-height:1.65;padding:5px 0 12px }
+.speaker>.art { width:clamp(76px,23%,126px);filter:drop-shadow(0 4px 2px #71431826) }
+.speaker h2 { margin:3px 0 8px }
+.speaker p { font-size:15px }
+.levelPreview { display:inline-block }
+.nameField,.itemSelect { display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;margin:15px 0 }
+.nameField input,select { max-width:100%;background:#161d31;border:1px solid #647498;border-radius:4px;min-height:40px;padding:7px 11px }
+.chapterSelect { width:100%;font-weight:700;color:var(--deep) }
+.nameField input { width:60%;font-size:16px }
+.statGrid { display:grid;grid-template-columns:repeat(auto-fit,minmax(75px,1fr));margin:13px 0;gap:6px }
+.mentor .statGrid { grid-template-columns:repeat(3,1fr) }
+.statGrid.enemyStats,.character .statGrid { grid-template-columns:repeat(5,minmax(0,1fr)) }
+.statGrid>* { background:#101a2f;border-radius:4px;text-align:center;padding:7px 3px;line-height:1.4;border:1px solid transparent }
+.statGrid b { font-size:16px;color:var(--deep) }
+.statGrid small { font-size:12px;color:#bccde7 }
+.statGrid [aria-pressed=true] { background:#214b48;border-color:var(--jade) }
+.sourceBlock { margin:10px 0 }
+.sourceBlock p { margin:4px 0 }
+.centerPiece,.coronation { display:grid;gap:5px;justify-items:center;text-align:center }
+.centerPiece .art { width:85px }
+.coronation { padding:23px 10px 17px;background:linear-gradient(#27143561,#201025aa),url(./art/places/f10.webp) center/cover;border-radius:4px;box-shadow:inset 0 0 0 3px #efa948;color:#fff8ce }
+.coronation .art { width:95px;animation:float 2s infinite ease-in-out }
+.coronation h2 { font-size:31px;letter-spacing:.22em;text-indent:.22em }
+.coronation small { color:#ffe3ae }
+blockquote { background:#302c40;padding:11px 14px;border-left:3px solid #b77737;border-radius:0 9px 9px 0;margin:10px 0 }
+.rewardLine,.warning { margin:12px 0;background:#392e3e;color:#ffd592;padding:10px 14px;border-radius:4px;font-weight:700;font-size:14px }
+.warning { background:#432630;color:#ffddad;border:1px solid #a74e27 }
+.pills { flex-wrap:wrap;gap:5px;margin:9px 0 }
+.pills button { min-height:35px;background:#33435f;color:#e4ecff;padding:6px 13px;border-radius:4px;font-size:14px }
+.pills button[aria-pressed=true] { background:#256c65;color:#eafff5;box-shadow:inset 0 0 0 1px #62e1b4 }
+.setting { margin:8px 0;padding:11px 0;gap:16px;border-bottom:1px dashed #51617d }
+.setting input[type=checkbox] { appearance:none;cursor:pointer;flex:none;position:relative;width:46px;height:26px;border-radius:4px;background:#52617d;box-shadow:inset 0 1px 3px #4b30123b;margin:0 }
+.setting input[type=checkbox]:after { content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:2px;background:#fff4d8;box-shadow:0 2px 4px #2d130e66;transition:transform .17s }
+.setting input[type=checkbox]:checked { background:#17836a }
+.setting input[type=checkbox]:checked:after { transform:translateX(20px) }
+.setting input[type=range] { width:48%;accent-color:var(--jade);cursor:pointer }
+.setting p { font-size:13px;color:var(--muted) }
+.setting.compact { margin:0;padding:8px 2px 10px;font-size:14px;font-weight:bold }
+.entry input[type=checkbox] { width:20px;height:20px;accent-color:var(--jade);cursor:pointer }
+.balance { margin-bottom:14px }
+.saveSlot { padding:12px }
+.saveActions { display:flex;align-items:center;flex-wrap:wrap;max-width:110px;gap:7px;justify-content:flex-end }
+.saveActions .small { padding:7px 10px }
+.equipRow,.skillSlots { display:grid;gap:6px;grid-template-columns:repeat(7,minmax(0,1fr));margin:8px 0 15px }
+.equipRow button,.skillSlots button {
+  min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px;align-items:center;padding:8px 3px;background:#1b253b;
+  border:1.5px solid var(--line);font-size:13px;border-radius:4px;
+}
+.equipRow .art,.skillSlots .art { width:40px }
+.equipRow b,.skillSlots b { max-width:100%;font-size:12px }
+.equipRow button[aria-pressed=true],.skillSlots button[aria-pressed=true] { border-color:#8ff2d2;box-shadow:inset 0 0 0 1px #128772;background:#23484b }
+.skillToolbar { flex-wrap:wrap }
+.skillToolbar .pills { margin:0 }
+.skillToolbar .skillPoints { gap:12px }
+.equipRow.single,.skillSlots { grid-template-columns:repeat(6,minmax(0,1fr)) }
+.wearChoice { margin-top:9px }
+.wearChoice button,.coreSkill button { flex-shrink:0 }
+.entry.coreSkill { background:linear-gradient(115deg,#244349,#262e4a);border-color:#478978 }
+.coreSkill h3 .art { width:28px }
+.coreSkill p b { color:var(--jade) }
+.skillSlots .cond { background:#463449 }
+.skillSlots button { min-height:96px }
+.selection { margin:12px 0;background:#394d64;padding:8px 12px;border-radius:4px }
+.gearEntry>b { display:block;margin:5px 0;font-size:14px }
+.floorList .entry.current { border-color:var(--jade);box-shadow:inset 0 0 0 1px var(--jade) }
+.landingList { display:grid;margin-top:9px;gap:5px }
+.landingList button { display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:40px;padding:8px 10px;font-size:13px;border-radius:4px;background:#304362;text-align:left }
+.landingList b { white-space:nowrap;color:var(--jade) }
+.skillIntro { padding:10px 12px;background:var(--slate);border-left:2px solid var(--bronze);border-radius:3px }
+.skillIntro>.art { width:28px;margin-right:4px }
+.skillIntro b,.speaker h2,.entry h3 { color:var(--deep) }
+.capBar .small { color:var(--ink);padding-inline:10px;border:1px solid var(--line) }
+.modal summary { cursor:pointer;color:var(--deep);font-weight:700 }
+.meter { height:13px;border:2px solid #101525;background:#402135;border-radius:3px;overflow:hidden;box-shadow:0 1px #64708a80 }
+.meter i { display:block;height:100%;background:linear-gradient(#ffb095 0 20%,#f26256 20% 60%,#d43d41 60%);transition:width .2s ease-out }
+.toast {
+  z-index:80;position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;max-width:min(92%,520px);width:max-content;
+  transform:translateX(-50%);padding:9px 15px;background:#151b30fa;color:#fff4d5;pointer-events:none;
+  border-radius:4px;border:1.5px solid #f5c479;font-size:15px;line-height:1.6;font-weight:650;
+  text-align:center;box-shadow:0 6px 19px #301c142e;white-space:pre-line;text-wrap:balance
+}
+.toast .art { width:25px;margin-right:6px }
+.toast-enter-active,.toast-leave-active { transition:opacity .14s,translate .18s }
+.toast-enter-from,.toast-leave-to { opacity:0;translate:0 7px }
+@keyframes pop { from{opacity:0;translate:0 6px} }
+
+@media(max-width:660px) {
+  .veil { padding:max(10px,env(safe-area-inset-top)) 9px max(10px,env(safe-area-inset-bottom)) }
+  .modal.panel { padding:6px 5px 8px }
+  .confirmation .modal { padding:21px 17px }
+  .modalBody { padding:12px 11px }
+  .modal .capBar { padding:6px 10px 9px 12px }
+  .capBar h2 { font-size:18px }
+  .modalBody .actions.stickyActions { bottom:-12px }
+  .entry { padding:11px }
+  .entry p,.entry small,.skillIntro { font-size:13px }
+  .entryGrid { grid-template-columns:1fr }
+  .pills button { font-size:13px;min-height:38px;padding:6px 11px }
+  .itemLine { gap:8px }
+  .itemLine>.art { width:38px }
+  .saveSlot .art { display:none }
+  .saveActions { max-width:80px }
+  .saveActions .small { width:62px;min-height:34px }
+  .prose,.speaker p,blockquote { font-size:14px }
+  .equipRow { grid-template-columns:repeat(4,minmax(0,1fr)) }
+  .equipRow.single { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .skillToolbar .pills,.skillToolbar .skillPoints { width:100% }
+  .skillToolbar .pills button { flex:1 }
+  .skillToolbar .btn { margin-left:auto;min-height:38px }
+  .skillSlots { grid-template-columns:repeat(4,minmax(0,1fr)) }
+  .skillSlots button.cond { grid-column:span 2;flex-direction:row;min-height:50px;gap:5px }
+  .skillSlots .cond .art { width:21px }
+  .skillSlots .cond b { font-size:12px }
+  .skillSlots small { font-size:11px }
+  .statGrid small { font-size:11px;letter-spacing:-.04em }
+  .statGrid b { font-size:14px }
+  .toast { font-size:14px;padding:10px 13px }
+  select { font-size:16px }
+}
+@media(max-width:360px) {
+  .statGrid.enemyStats,.character .statGrid { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .speaker { gap:9px }
+  .speaker>.art { width:62px }
+  .itemLine>.art { width:29px }
+}

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+  <defs>
+    <linearGradient id="leaves" x2=".12" y2="1">
+      <stop stop-color="#f5fba6"/><stop offset=".24" stop-color="#c3ec66"/><stop offset=".8" stop-color="#69cb7a"/><stop offset="1" stop-color="#30a580"/>
+    </linearGradient>
+  </defs>
+  <path fill="#4b9874" d="M0 6Q8 1 15 5Q29 -3 43 4Q56 -1 63 5Q72 2 80 6V36Q79 43 70 42Q65 55 50 48Q38 58 27 44Q11 52 9 42Q0 44 0 36Z"/>
+  <path fill="url(#leaves)" d="M0 6Q8 1 15 5Q29 -3 43 4Q56 -1 63 5Q72 2 80 6V30Q79 40 67 37Q60 49 50 42Q39 52 28 38Q11 47 10 36Q2 40 0 29Z"/>
+  <path fill="#efff9e" d="M5 10Q12 4 19 10Q17 3 31 5Q19 16 5 10ZM48 9Q60 5 66 12Q60 15 48 9Z"/>
+  <path fill="#52b762" d="M22 26Q23 18 31 20Q30 24 22 26ZM36 38Q29 36 31 29Q37 30 36 38ZM60 31Q60 21 69 23Q65 30 60 31Z"/>
+  <ellipse fill="#dcfa6f" cx="46" cy="21" rx="4" ry="3"/>
+</svg>

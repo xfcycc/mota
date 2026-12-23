@@ -1,0 +1,134 @@
+/* 场景网格在地图内移动，镜头只裁切画面，不移动点选后的逻辑目的地。 */
+.gameLayout .mapFrame { min-width:0;padding:0 13px 9px;align-self:start;order:0 }
+.mapTitle { min-height:55px;gap:12px;padding:3px 3px 0 }
+.mapTitle h1 { min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(17px,1.6vw,23px);color:var(--deep) }
+.mapTitle .levelButton { font-size:18px;font-weight:850;min-height:33px;color:#ffecb7;background:linear-gradient(#258471,#19594e);padding:3px 12px;min-width:59px;border-radius:4px;box-shadow:inset 0 1px #caf1c687,0 2px 0 #724635;letter-spacing:.02em }
+.mapTitle .dangerBtn,.mapTitle .labelsBtn,.mapTitle .scoutBtn { min-height:32px;font-size:13px;border-radius:4px;padding:4px 10px;flex:none }
+.mapTitle .dangerBtn[aria-pressed=true] { background:#a43e27;color:#fff0c9;border-color:#873920 }
+.mapTitle .scoutBtn { gap:4px;color:var(--deep) }
+.mapTitle .labelsBtn[aria-pressed=true] { color:#b1f4db;border-color:#498c80 }
+.scoutBtn .art { width:16px;height:16px }
+.scoutBtn[aria-pressed=true] { background:linear-gradient(#258471,#19594e);color:white;border-color:#164a41 }
+.targetLine.scoutHint strong { background:#126452;color:white;padding:2px 8px;border-radius:6px;margin:0 }
+.scouting .tilemap:after { content:"";position:absolute;inset:0;background:#132a3070;pointer-events:none;z-index:3 }
+.scouting .cell.enemy { z-index:4;cursor:help }
+.scouting .cell.enemy:after {
+  content:"";position:absolute;inset:0;border-radius:12%;border:2px solid #dcffef;
+  box-shadow:0 0 0 2px #116e61,0 0 12px #74ffe8;pointer-events:none
+}
+.viewport {
+  position:relative;width:100%;aspect-ratio:1;overflow:hidden;border:3px solid #131420;border-radius:4px;
+  background-color:#181724;box-shadow:0 0 0 1px #a2784e;container-type:inline-size;isolation:isolate;
+  -webkit-touch-callout:none;user-select:none;-webkit-user-select:none
+}
+.tilemap {
+  display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));
+  background-size:100% 100%;background-repeat:no-repeat;position:absolute;left:0;transition:transform .09s linear;isolation:isolate
+}
+
+.cell {
+  position:relative;min-width:0;min-height:0;display:grid;place-items:center;
+  touch-action:manipulation;font-size:clamp(13px,calc(39cqi / var(--side)),32px)
+}
+.cell.wall,.cell.water { cursor:default }
+.cell.facade { cursor:pointer }
+.cell.enemy,.cell.npc { z-index:2 }
+.cell .tileTag {
+  pointer-events:none;position:absolute;z-index:3;bottom:0;left:50%;transform:translateX(-50%);
+  font-size:clamp(8px,calc(26cqi / var(--side)),13px);line-height:1.15;
+  font-weight:750;padding:1px .24em;white-space:nowrap;color:#fff7dc;border-radius:3px;background:#492e21e8
+}
+.cell.npc .tileTag,.cell.service .tileTag,.cell.building .tileTag { background:#164439e8 }
+.cell.enemy .tileTag { background:#772619e3 }
+.cell.boss .tileTag { background:#741644 }
+.cell.chief .tileTag { background:#71132e;color:#fff3ad }
+/* 角色章独立于文字标注，在小屏和探查状态下也保留形状差异。 */
+.rankMark {
+  display:inline-grid;place-items:center;position:relative;vertical-align:middle;margin-right:5px;width:1.2em;
+  aspect-ratio:1;border-radius:50%;border:1px solid #fff3c9;box-shadow:0 1px 2px #3214139e;pointer-events:none
+}
+.rankMark:before { content:"";position:absolute;inset:14%;background:#fffbef }
+.rankMark.sentry { background:#ba311d;border-radius:28% 28% 55% 55% }
+.rankMark.sentry:before {
+  background:#fff3ba;clip-path:polygon(0 32%,50% 0,100% 32%,100% 55%,50% 26%,0 55%,0 77%,50% 46%,100% 77%,100% 100%,50% 73%,0 100%)
+}
+.rankMark.chief { background:#781832;border-color:#ffdb61;box-shadow:0 0 0 1px #59221c,0 0 6px #ffd556 }
+.rankMark.chief:before {
+  inset:12% 9%;background:linear-gradient(#fff99d,#ffc440);
+  clip-path:polygon(0 20%,30% 41%,50% 0,70% 41%,100% 20%,86% 92%,14% 92%)
+}
+.cell .rankMark { position:absolute;top:0;right:0;width:29%;min-width:9px;max-width:18px;margin:0;z-index:6 }
+.cell .rankMark.chief { top:-7%;width:35%;min-width:11px;max-width:23px }
+.cell.chief .dangerTile,.cell.sentry .dangerTile { text-align:left }
+
+.cell.bottle .tileTag,.cell.stairs .tileTag {
+  background:transparent;line-height:1.05;padding:0;color:#fff7de;
+  -webkit-text-stroke:2.5px #322334;paint-order:stroke fill;text-shadow:1px 1px 1px #221425
+}
+.cell.bottle.standing .piece,.cell.bottle.standing .tileTag { visibility:hidden }
+.cell.passed .piece { opacity:.76 }
+.cell .call,.cell .marked {
+  position:absolute;top:-6%;right:1%;font-size:clamp(12px,calc(31cqi / var(--side)),21px);
+  color:#7e3612;border-radius:44% 44% 44% 8%;font-weight:950;line-height:1.05;padding:1px .23em;
+  background:#ffdf6d;border:1.5px solid #865021;box-shadow:0 1px 0 1px #fff8dc;
+  animation:float 1.9s ease-in-out infinite;z-index:5;pointer-events:none
+}
+.cell .marked { background:#51daee;right:auto;left:1px;padding:0;animation:none;width:20%;aspect-ratio:1;border-radius:3px;transform:rotate(45deg);top:4% }
+.cell.candidate:before,.cell.trail:before,.cell.finish:before {
+  content:"";position:absolute;width:25%;height:25%;border-radius:50%;
+  background:#fff9ba9e;border:1.5px solid #ffe5ad;box-shadow:0 0 8px #ffffbd;z-index:3
+}
+.cell.candidate { box-shadow:inset 0 0 0 2px #147b66,inset 0 0 20px #63dfbf88 }
+.cell.candidate:before,.cell.trail:before { background:#35be95;border:2px solid #fffce2;box-shadow:0 1px 3px #256850 }
+.cell.finish:before { background:transparent;width:55%;height:55%;border:3px solid #1d886a;box-shadow:0 0 0 2px #fff7b9 }
+.cell.target:after { content:"";position:absolute;inset:0;border-radius:12%;border:3px solid white;box-shadow:0 0 0 2px #13866e,0 0 10px #ffd657;z-index:5 }
+.dangerTile { position:absolute;inset:1px;background:repeating-linear-gradient(135deg,#e74f364f 0 3px,#ffc47733 3px 6px);border:1px solid #b73321;color:#932012;font-size:clamp(10px,calc(22cqi / var(--side)),14px);text-align:right;padding-right:1px;z-index:1;pointer-events:none }
+.dangerTile.aura { background:#b33fa643;border:2px solid #8d3484;color:#722667 }
+.walker { pointer-events:none;position:absolute;top:0;left:0;width:calc(100% / var(--cols));height:calc(100% / var(--rows));z-index:7;transition:transform .09s linear }
+
+.walkerBody { position:absolute;width:121%;height:121%;left:-10.5%;bottom:0;filter:drop-shadow(0 1px 2px #fff2ac) }
+.walkerBody .art { position:absolute;inset:0;width:100%;animation:breathe 3s ease-in-out infinite }
+.walkerBody.running .art { animation:hop .18s ease-in-out infinite }
+.walker .familiar { position:absolute;right:-21%;bottom:1%;width:48%;filter:drop-shadow(0 1px 2px #22392180);animation:float 2s ease-in-out infinite }
+.walker .footBottle { position:absolute;left:-3%;bottom:0;width:54%;filter:drop-shadow(0 0 2px #faffdc) }
+.youTag { position:absolute;top:-28%;left:50%;transform:translateX(-50%);padding:1px 6px;font-size:clamp(10px,calc(20cqi / var(--side)),14px);color:white;font-weight:700;border-radius:8px;background:#176657;border:1px solid #fffad6 }
+.youTag:after { content:"";position:absolute;bottom:-5px;left:calc(50% - 4px);border-inline:4px solid transparent;border-top:5px solid #168468 }
+.mapFrame .targetLine { min-height:51px;padding:7px 2px 0;gap:8px;line-height:1.45;font-size:13px;color:var(--ink);overflow-wrap:anywhere }
+.targetLine .art { width:29px }
+.targetLine strong { white-space:nowrap;color:var(--deep);margin-right:6px }
+.targetLine .small { margin-left:auto }
+.fieldCopy { min-width:0;flex:1 }
+.fieldInfo { display:flex;align-items:center;gap:6px }
+@media (hover:hover) {
+  .cell:not(.wall,.water):hover { box-shadow:inset 0 0 0 2px #faffdf,inset 0 0 21px #ffefbdad }
+  .cell:not(.wall):hover .piece { filter:brightness(1.08) drop-shadow(0 2px 3px #f0ab46) }
+}
+@keyframes float { 0%,100%{translate:0 0}50%{translate:0 -5%} }
+@keyframes breathe {0%,100%{transform:translateY(0)}50%{transform:translateY(-2%) scaleY(1.015)}}
+@keyframes hop {50%{transform:translateY(-9%)}}
+
+@media (max-width:920px) {
+  .gameLayout .mapFrame { order:2;width:100%;padding:0 7px 5px;border-radius:5px }
+  .mapFrame .mapTitle { min-height:42px;padding:3px 3px 2px;gap:6px }
+  .mapFrame .mapTitle h1 { font-size:16px }
+  .mapFrame .levelButton { font-size:15px;padding:3px 8px;min-width:41px }
+  .mapFrame .dangerBtn,.mapFrame .labelsBtn,.mapFrame .scoutBtn { font-size:12px;min-height:30px;padding:3px 7px }
+  .mapFrame .targetLine { min-height:41px;padding:5px 4px 2px;font-size:12px;gap:6px }
+  .viewport { border-width:2px }
+  .targetLine .art { width:23px }
+}
+@media (max-width:440px) {
+  .cell .tileTag { padding:1px 2px;font-size:clamp(8.5px,calc(30cqi / var(--side)),11px);line-height:1.1;letter-spacing:-.04em;border-width:0 }
+  .cell .call { border-width:1px;right:-5%;font-size:11px;padding:1px 3px;box-shadow:none }
+}
+@media (max-width:360px) { .mapFrame .mapTitle h1 { font-size:14px;letter-spacing:0 } }
+@media (max-width:360px), (orientation:landscape) and (max-height:420px) {
+  .scoutBtn .art { display:none }
+}
+@container (max-width:325px) {
+  .cell .tileTag { font-size:8px;line-height:1.1;letter-spacing:-.04em;padding:0 1px;border:0;bottom:0 }
+  .cell .call { font-size:9px;box-shadow:none;border-width:1px;padding:1px }
+}
+
+.scene-f1 .cell.stairs .piece { display:none }
+.tilemap.labelled .walkerBody { width:108%;height:108%;left:-4%;bottom:0 }

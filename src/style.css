@@ -1,0 +1,229 @@
+:root{font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:#29466a;background:#8cdaff;color-scheme:light}
+*{box-sizing:border-box}
+h1,h2,p{margin:0}
+.game{
+  --ink:#29466a;--muted:#577290;--rim:#38577a;--cream:#fffae9;--accent:#147b98;--base:#cfab70;
+  --radius:18px;--round:11px;--edge:3px;--space:clamp(13px,2vh,21px);
+  --size:clamp(408px,min(100svh - 222px,100vw - 385px),616px);
+  --sidebar:clamp(260px,32svh,300px);--gap:22px;
+  --width:calc(var(--size) + 36px + var(--gap) + var(--sidebar));
+  min-height:100svh;position:relative;isolation:isolate;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:32px;
+  padding:20px 0 30px;font-weight:600;color:var(--ink)
+}
+.landscape{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+.ui-icon,.sprite{display:block;flex:none;pointer-events:none}
+.sprite{width:100%;height:100%;object-fit:contain;overflow:visible}
+.ui-icon{width:24px;height:24px}
+button{
+  display:inline-flex;justify-content:center;align-items:center;gap:7px;cursor:pointer;touch-action:manipulation;
+  padding:9px 16px;font:inherit;font-weight:800;color:inherit;background:var(--cream);
+  border:2px solid var(--rim);border-radius:var(--round);
+  box-shadow:inset 0 -3px #e9d9b3,0 2px var(--rim)
+}
+button:focus-visible{outline:3px solid #157dbd;outline-offset:3px}
+button:disabled{opacity:.48;cursor:default}
+button:not(.tile):enabled:hover{filter:brightness(1.045);transform:translateY(-1px)}
+button:not(.tile):enabled:active{transform:translateY(2px)}
+.gold,.styles button[aria-pressed=true]{
+  color:#713e20;border-color:#ae6225;background:linear-gradient(#ffe884,#ffc23e);
+  box-shadow:inset 0 3px #fff5a0,inset 0 -3px #f79b2e,0 2px #af5f25;text-shadow:0 1px #ffed99
+}
+
+/* 顶部画风切换始终显示三种画风各自的缩略图。 */
+.top,main{width:var(--width);display:grid;align-items:center}
+.top{grid-template-columns:1fr auto 1fr}
+.brand,.archive,.styles,.status,.stats>div,.keys,.keys span,.floor,.help,.actions,.slot,h1,h2{display:flex;align-items:center}
+.brand{gap:8px;color:#fffdf1;font-weight:1000;font-size:30px;line-height:1.18;letter-spacing:1px;
+  -webkit-text-stroke:5px #215680;paint-order:stroke fill;text-shadow:0 4px #215680;white-space:nowrap}
+.brand .ui-icon{width:56px;height:56px;filter:drop-shadow(0 3px #276290)}
+.brand small{display:block;font:900 11px/1.2 ui-rounded,system-ui,sans-serif;letter-spacing:3.5px;text-align:center;
+  margin-top:5px;color:#fff39b;-webkit-text-stroke:2.7px #205079;text-shadow:0 2px #205079}
+.styles,.archive{border:var(--edge) solid var(--rim);background:var(--cream);box-shadow:inset 0 -3px #e6d1a4,0 3px var(--rim),0 7px 0 #23648628}
+.styles{padding:5px 6px 7px;gap:4px;border-radius:calc(var(--round) + 6px)}
+.styles button{font-size:14px;gap:6px;padding:4px 12px;height:38px;white-space:nowrap;border:2px solid transparent;background:none;box-shadow:none}
+.styles button[aria-pressed=false]:hover{background:#ffedbf}
+.styles .sprite{width:27px;height:27px}
+.archive{justify-self:end;font-size:15px;padding:10px 17px}
+
+/* 探索地图 */
+main{grid-template-columns:1fr var(--sidebar);gap:var(--gap);align-items:stretch}
+.panel,dialog{
+  position:relative;background:var(--cream);border:var(--edge) solid var(--rim);border-radius:var(--radius);
+  box-shadow:inset 0 3px #fff,inset 0 -4px #f0dfb2,0 4px var(--base),0 7px var(--rim),0 13px 0 #275f8029
+}
+.mapBox{padding:36px 15px 0;align-self:start;
+  background:linear-gradient(#fce6a8 0,#fff6d8 45px,#fff5d1 80%,#ffefc4 100%);
+  box-shadow:inset 0 0 0 3px #fff6d2,inset 0 0 0 6px #edbb67,0 5px #c58a44,0 8px var(--rim),0 15px 0 #29648338}
+.mapBox:before,.mapBox:after{content:"";position:absolute;width:9px;height:9px;top:12px;transform:rotate(45deg);
+  background:#ffab34;box-shadow:inset 2px 2px #fff287,0 0 0 2px #ac6627}
+.mapBox:before{left:16px}.mapBox:after{right:16px}
+h1{position:absolute;left:50%;top:-18px;transform:translateX(-50%);padding:0 20px;height:44px;gap:12px;white-space:nowrap;
+  font-size:21px;letter-spacing:2px;color:#fffceb;text-shadow:0 2px #17527c;
+  background:linear-gradient(#38a8c4,#18769c);border:3px solid var(--rim);border-radius:var(--round);
+  box-shadow:inset 0 2px #92e3ef,inset 0 -3px #196188,0 3px #c5914d}
+h1 span{font:bold 22px/1 ui-rounded,system-ui,sans-serif;letter-spacing:0;color:#ffec81}
+h1:before,h1:after{content:"";width:8px;height:8px;transform:rotate(45deg);background:#fff099;box-shadow:inset -2px -2px #fba62b}
+.board{
+  display:grid;grid-template:repeat(11,1fr)/repeat(11,1fr);
+  width:100%;aspect-ratio:1;overflow:hidden;border-radius:calc(var(--round) * .75);
+  box-shadow:0 0 0 3px #515475,0 4px 0 3px #ebbc71;background:#526887
+}
+.tile{position:relative;display:block;min-width:0;min-height:0;padding:0;border:0;border-radius:0;box-shadow:none;user-select:none}
+.tile .sprite{position:absolute;width:92%;height:92%;left:4%;top:4%;z-index:1;filter:drop-shadow(0 2px 0 #73472b30)}
+.wall{cursor:default;background:#829cb9 url(./art/stone.svg) center / 100% 100%;image-rendering:pixelated}
+.wall:nth-child(5n+1){filter:brightness(.96)}
+.moss:before,.moss:after,.ground:before,.ground:after{content:"";position:absolute;pointer-events:none}
+.moss:before{inset:0;background:url(./art/moss.svg) center / 100% 100%}
+.moss:nth-child(2n):before{transform:scaleX(-1)}
+.moss:nth-child(3n+1):after{width:8%;height:8%;background:#ffba25;left:25%;top:11%;
+  box-shadow:0 -0.25em #fffdef,.25em 0 #fffdef,-.25em 0 #fffdef,0 .25em #fffdef}
+.tile .torch{inset:10%;width:80%;height:80%;filter:drop-shadow(0 0 6px #ffe36c)}
+.ground{background:#ffe5ad;box-shadow:inset 2px 2px #fff1ca,inset -1px -2px #e4c288}
+.ground:nth-child(even){background-color:#ffedc4}
+.ground.shade:before{inset:0 0 84%;background:#88583021}
+.ground:nth-child(3n):after{left:18%;bottom:20%;width:10%;height:4%;background:#deb5746b;box-shadow:4px -3px #deb5746b}
+.ground:hover{outline:3px solid #ed9833;outline-offset:-3px;z-index:1}
+.ground.trail:after{left:42%;bottom:42%;width:16%;height:16%;background:#189591;box-shadow:0 0 0 2px #fffde0;border-radius:50%}
+.ground.here{background:#fff185;box-shadow:inset 0 0 0 3px #ed8923,inset 0 0 0 5px #fffbc2;z-index:2}
+.tile.here .sprite,.enemy .sprite{width:102%;height:102%;left:-1%;top:-5%;filter:drop-shadow(0 2px 0 #74452845)}
+.tile.here .sprite{filter:drop-shadow(0 2px 0 #fff) drop-shadow(0 -1px 0 #fff)}
+.status{justify-content:center;gap:8px;font-size:14px;min-height:49px;padding:8px 3px;color:#6d512f}
+.status .ui-icon{width:22px;height:22px}
+
+/* 角色与楼层 */
+aside{display:flex;flex-direction:column;gap:var(--space)}
+aside section{padding:var(--space) 20px}
+h2{font-size:20px;font-weight:850;letter-spacing:1px;gap:8px}
+.player,.progress{display:flex;flex-direction:column}
+.player{flex:1.5;gap:var(--space)}
+.portrait{position:relative;display:flex;align-items:center;gap:10px;justify-content:center;flex:1;
+  background:radial-gradient(ellipse 55% 75% at 18% 118%,#a7dc70 53%,transparent 54%),
+    radial-gradient(ellipse 55% 75% at 84% 129%,#8dd599 55%,transparent 56%),
+    radial-gradient(ellipse 23% 50% at 91% 90%,#fffef6 55%,transparent 57%),
+    radial-gradient(ellipse 32% 28% at 77% 100%,#fffef6 70%,transparent 72%),
+    linear-gradient(#90ddf9,#e9faff);
+  min-height:92px;margin:calc(-1 * var(--space)) -20px 0;padding:5px 10px 0;border-radius:calc(var(--radius) - 3px) calc(var(--radius) - 3px) 0 0;
+  border-top:3px solid #daf6ff;border-bottom:2px solid #b5d6bf}
+.portrait .sprite{width:43%;height:auto;aspect-ratio:1;max-width:117px;filter:drop-shadow(0 3px 0 #5c91ae52)}
+.portrait h2{display:block;font-size:23px;letter-spacing:1px;font-weight:900;text-shadow:0 2px white;white-space:nowrap}
+.portrait h2:after{content:"";display:block;height:8px;margin-top:8px;background:linear-gradient(90deg,transparent,#78abc5 20% 80%,transparent) center / 100% 2px no-repeat;
+  clip-path:polygon(0 35%,39% 35%,50% 0,61% 35%,100% 35%,100% 65%,61% 65%,50% 100%,39% 65%,0 65%)}
+.stats{font-size:15px;display:grid;gap:clamp(5px,1vh,13px)}
+.stats>div{gap:11px;min-height:29px}
+.stats .sprite{width:27px;height:27px}
+.stats b,.keys b{font:850 22px/1 ui-rounded,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.stats b{margin-left:auto}.stats>div:first-child b{color:#d3484c}
+.keys{justify-content:space-between;gap:9px;border-top:2px dashed #eadcb8;padding-top:var(--space)}
+.keys span{flex:1;gap:6px;justify-content:center;border-radius:var(--round);padding:6px 0;box-shadow:inset 0 2px #80520d16}
+.keys .yellow{background:#ffe9ac}.keys .blue{background:#d7efff}.keys .red{background:#ffe1db}
+.keys .sprite{width:28px;height:28px}.keys b{font-size:19px}
+.progress{flex:1;gap:5px;justify-content:space-evenly}
+.progress h2{margin:0 0 7px}.progress h2 .ui-icon{width:28px;height:28px}
+.floor{font-size:15px;gap:14px;padding:7px 12px;border-radius:var(--round);color:var(--muted)}
+.floor em,.slot em{font:800 16px/1.4 ui-rounded,system-ui,sans-serif}
+.floor.active{color:#815020;background:#ffebaa;box-shadow:inset 0 0 0 2px #f6c45a}
+.floor small{margin-left:auto;font-size:12px}
+.help{justify-content:center;gap:7px;min-height:39px;border-radius:var(--round);color:#315878;background:#f8fffae8;font-size:13px}
+kbd{font:700 12px system-ui,sans-serif;border:1px solid #97b4c7;border-bottom-width:3px;background:white;padding:1px 5px;border-radius:5px}
+
+/* 战斗与存档 */
+dialog{width:min(460px,94vw);padding:24px;color:inherit;max-height:92dvh}
+dialog::backdrop{background:#25547a60;backdrop-filter:blur(4px)}
+.cap{font:800 11px monospace;letter-spacing:2px;color:var(--accent);margin-bottom:5px}
+dialog h2{margin-bottom:14px}dialog p{margin-top:10px;font-size:14px;line-height:1.6}
+.arena{display:flex;gap:24px;padding:10px 8px 2px}
+.fighter{flex:1;min-width:0;text-align:center}
+.fighter small{font-size:12px}.fighter strong{text-shadow:0 1px white}
+.bar{height:10px;background:#425678;border-radius:var(--round);margin:7px 0 2px;overflow:hidden}
+.bar i{display:block;height:100%;background:#19b190;transition:width .12s ease}.foe .bar i{background:#f7605a}
+.actions{justify-content:flex-end;gap:10px;margin:20px 0 5px}
+.slot{gap:9px;padding:12px 0;border-bottom:1px solid #dcd1af}
+.slot em{color:var(--accent)}.slot>div{flex:1}.slot small{display:block;font-size:11px;margin-top:3px;color:var(--muted)}
+.slot button{padding:7px 10px;font-size:13px}
+.event-toast{position:fixed;z-index:10;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;width:max-content;max-width:88vw;
+  padding:10px 18px;border:2px solid var(--rim);border-radius:var(--round);background:var(--cream);
+  font-size:15px;text-align:center;box-shadow:0 3px var(--rim),0 8px 20px #1a447444}
+
+/* 像素模式使用硬边与分层色块。 */
+.pixel{--radius:3px;--round:1px;--rim:#313655;--ink:#333657;--cream:#fff6d8;--base:#b27c51;--muted:#685f64;
+  font-family:"Courier New","PingFang SC","Microsoft YaHei",monospace}
+.pixel :is(.stats b,.floor em,.keys b,h1 span){font-family:"Courier New",monospace;font-weight:bold}
+.pixel .brand,.pixel h1{letter-spacing:3px}
+.pixel kbd{border-radius:0}
+.pixel .panel,.pixel dialog{box-shadow:inset 0 4px #fffded,inset 0 -4px #eace93,0 4px var(--base),0 7px var(--rim),5px 12px #2e509856}
+.pixel .mapBox{background:#ffdc8f;box-shadow:inset 0 0 0 4px #ffe9a6,inset 0 0 0 7px #df9848,0 5px #ad6937,0 8px var(--rim),5px 13px #345d8542}
+.pixel h1{background:#29629d;box-shadow:inset 0 4px #509bcd,inset 0 -4px #214677,0 3px #a16033}
+.pixel .portrait{background:linear-gradient(#8bceff 60%,#b5e6ff 60% 82%,#edfff9 82%)}
+.pixel .portrait .sprite{max-width:96px}
+.pixel .keys span,.pixel .floor.active{border:2px solid #bf9051}
+.pixel .keys .blue{border-color:#88abd4}.pixel .keys .red{border-color:#e39983}
+.pixel .styles button[aria-pressed=true],.pixel .gold{background:#ffcd47;border-color:var(--rim);box-shadow:inset 0 3px #fff0a1,inset 0 -3px #f39a2f,0 2px #9a511b}
+
+/* Q 版场景使用独立的草丛、石块和圆角地砖。 */
+.chibi{--radius:30px;--round:20px;--rim:#4778a3;--cream:#fffff6;--base:#a4d5ed;--ink:#28517d}
+.chibi h1{background:linear-gradient(#4ed9ca,#1aa7af);border-color:#287191;box-shadow:inset 0 3px #91faf0,inset 0 -4px #178ca6,0 3px #ebaf61}
+.chibi .mapBox{background:#fff6d8;box-shadow:inset 0 0 0 5px #fffdf4,inset 0 0 0 8px #ffdb86,0 5px #f4bd78,0 8px var(--rim),0 16px 0 #285b8038}
+.chibi .board{background:#82a8bd;box-shadow:0 0 0 3px #5a829e,0 5px 0 3px #f8d482}
+.chibi .wall{image-rendering:auto;background:linear-gradient(140deg,#daf1f9,#89b5d4);border-radius:23%;
+  box-shadow:inset 0 0 0 1px #749dbf,inset 0 -6px #6f99be,inset 0 4px #f2ffff,inset -4px -10px #98bcdb}
+.chibi .wall:not(.moss):before{content:"";position:absolute;top:18%;left:17%;width:17%;height:10%;border-radius:50%;background:#edfafd;transform:rotate(-25deg)}
+.chibi .moss:before{background-image:url(./art/hedge.svg)}
+.chibi .moss:after{border-radius:50%;top:19%}
+.chibi .ground{background:#fff0c9;box-shadow:inset 0 2px #fff9e5,inset 0 -2px #e8cb91,inset 0 0 0 1px #efdcb1}
+.chibi .ground:nth-child(even){background:#ffebbc}
+.chibi .ground.shade:before{border-radius:0 0 50% 50%}
+.chibi .ground.here{background:#ffdb68;box-shadow:inset 0 0 0 3px #f4902d,inset 0 0 0 6px #fff4a8;border-radius:24%}
+.chibi .tile.here .sprite,.chibi .enemy .sprite{width:108%;height:108%;top:-9%;left:-4%}
+.chibi .keys span{box-shadow:inset 0 -3px #86460c12}
+.chibi .floor.active{color:#12716e;background:#ccf7e8;box-shadow:inset 0 0 0 2px #79d9c3}
+
+@media(min-width:760px) and (max-height:740px){
+  .game{--space:12px;gap:25px;padding-block:10px 18px;--size:clamp(418px,min(100svh - 194px,100vw - 350px),540px)}
+  .portrait .sprite{max-width:90px}.stats{gap:4px}.progress{gap:1px}.progress h2{margin:0}.floor{padding-block:5px}
+  .mapBox{padding-top:32px}.status{min-height:43px}.help{min-height:34px}
+}
+@media(min-width:760px) and (max-width:830px){
+  .game{--sidebar:251px;--gap:14px;--size:calc(100vw - 340px)}
+  .brand{font-size:23px;gap:4px}.brand .ui-icon{width:44px;height:44px}
+  .styles button{padding-inline:8px}.portrait h2{font-size:20px}
+}
+@media(max-width:759px){
+  .game{--width:min(96vw,550px);--space:12px;--gap:14px;--edge:2px;justify-content:flex-start;padding:10px 0 28px;gap:12px}
+  .top{grid-template-columns:1fr auto;row-gap:9px}
+  .brand{font-size:22px;gap:6px}.brand small{font-size:8px;letter-spacing:2.5px;margin-top:3px}
+  .brand .ui-icon{width:40px;height:40px}
+  .archive{padding:7px 11px;font-size:13px}.archive .ui-icon{width:20px;height:20px}
+  .styles{grid-row:2;grid-column:1/-1;padding:3px 3px 5px;gap:1px;justify-content:space-between}
+  .styles button{flex:1;gap:3px;font-size:clamp(12px,3.5vw,14px);height:34px;padding:2px}
+  .styles button:nth-child(2){flex:1.24}.styles .sprite{width:23px;height:23px}
+  main{display:flex;flex-direction:column}
+  aside{display:contents}
+  .player{order:-1;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px}
+  .portrait,.help,.stats span{display:none}
+  .stats,.keys{display:flex;align-items:center;gap:clamp(6px,2vw,14px)}
+  .stats>div,.keys span{gap:2px;min-height:26px}
+  .keys{border:0;padding:0;gap:4px}
+  .keys span{padding:2px 5px}.keys .sprite,.stats .sprite{width:clamp(18px,5vw,25px);height:clamp(18px,5vw,25px)}
+  .keys b,.stats b{font-size:clamp(14px,3.6vw,19px)}
+  .mapBox{width:100%;padding:29px 9px 0;margin-top:12px}
+  .mapBox:before,.mapBox:after{width:6px;height:6px;top:11px}
+  h1{height:34px;top:-14px;font-size:17px;gap:8px;padding:0 14px;border-width:2px}h1 span{font-size:17px}
+  .status{min-height:40px;font-size:12px;gap:6px}.status .ui-icon{width:18px;height:18px}
+  .moss:nth-child(3n+1):after{font-size:10px}
+  .progress{padding:11px 13px;gap:2px}.progress h2{font-size:17px;margin-bottom:3px}
+  .floor{padding:5px 10px;font-size:14px}.floor em{font-size:14px}
+  dialog{padding:18px 14px}
+  .slot{gap:6px}.slot button{padding:7px}.slot small{font-size:10px}
+}
+@media(min-width:375px) and (max-width:759px){
+  .player{padding-block:5px}
+  .portrait,.pixel .portrait{display:flex;flex:none;background:none;border:0;min-height:0;padding:0;margin:0}
+  .portrait h2{display:none}
+  .portrait .sprite{width:clamp(38px,10.5vw,52px)}
+}
+@media(max-width:355px){
+  .styles .sprite{width:20px;height:20px}.player{padding:7px 5px}.keys span{padding:1px 3px}
+  .stats,.keys{gap:3px}.stats b,.keys b{font-size:13px}.stats .sprite,.keys .sprite{width:16px;height:16px}
+}
+@media(prefers-reduced-motion:reduce){*,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
