@@ -37,9 +37,9 @@ export const places=readPages(locations)
 
 // 一次相遇只触发眼前这段事。人名和物件使用地图编号，前后两次对峙分别记账。
 const cues:Record<string,string>={
-  hall:'001', 'hall.E':'002', 'hall.R':'003', mentor:'004',
+  'f1.a':'001', 'hall.E':'002', 'hall.R':'003', mentor:'004',
   letter:'005 008 009', 'hall.L':'006 007',
-  f1:'010', 'bake.A':'011', 'f1.A':'012', 'f1.S':'013', grill:'014',
+  'f1.b':'010', 'bake.A':'011', 'f1.A':'012', 'f1.S':'013', grill:'014',
   crown:'015 016 017 018 019', bakery:'020 021',
   f2:'022', 'f2.K':'023 024', camp:'025 026', 'f2.N':'027 028 029',
   'f2.before':'030', 'f2.after':'030-2',
@@ -128,6 +128,7 @@ export function recordStory(g:Run,event:string) {
 /** 初次见面按当前进度接话，避免碰过铜冠又开口借、通了电还等修货梯。 */
 export function meetStory(g:Run,key:string) {
   if (key==='hall.L' && g.job===null) return recordStory(g,'mentor')
+  if (g.victory && (key==='f1.a' || key==='f1.b')) return []
   if (key==='f1.A' && g.job===null) return []
   if (key==='f1.A' && has(g,'writ')) return recordStory(g,'f1.S')
   if (key==='f2.N' && g.flags.power) return []

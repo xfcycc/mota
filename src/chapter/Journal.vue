@@ -10,7 +10,7 @@ import { places, storyPages } from './content/dialogue'
 import { flightNetwork,remaining } from './world'
 import { enemyArt, enemyRank, siteArt } from './visuals'
 import { relation } from './residents'
-import { jobs, mentorKeys, rhythm } from './content/jobs'
+import { jobs, mentorKeys } from './content/jobs'
 import { tour } from './content/outings'
 import Art from './Art.vue'
 import DialogueLines from './DialogueLines.vue'
@@ -22,7 +22,7 @@ const paths=computed(()=>flightNetwork(g.value))
 const tabs=['遗物','对手','装备','居民','见闻']
 const tab=ref('遗物')
 const chapters=storyPages(g.value)
-const reading=ref(chapters.at(-1)!)
+const reading=ref(chapters.at(-1))
 watch(reading,voice.stop)
 watch(tab,voice.stop)
 const endpoints=computed(()=>Object.keys(g.value.arrivals)
@@ -50,7 +50,8 @@ const placeMarks=computed(()=>Object.entries(g.value.marks).map(([id,name])=>{
 }))
 </script>
 <template>
-  <template v-if="panel==='chronicle'">
+  <p v-if="panel==='chronicle' && !reading" class="subtle">还没有可回顾的对话。</p>
+  <template v-else-if="panel==='chronicle' && reading">
     <select v-model="reading" aria-label="回顾剧情与授课" class="chapterSelect">
       <option v-for="chapter in chapters" :key="chapter.key" :value="chapter">{{ chapter.title }}</option>
     </select>
@@ -133,7 +134,7 @@ const placeMarks=computed(()=>Object.entries(g.value.marks).map(([id,name])=>{
       </div>
     </template>
     <template v-else>
-      <button class="entry storyEntry" @click="open('chronicle',true)">
+      <button v-if="chapters.length" class="entry storyEntry" @click="open('chronicle',true)">
         <small>剧情回顾 · 一封迟到了十七年的信</small>
         <h3>{{ chapters.at(-1)?.title }}　›</h3>
       </button>
@@ -173,20 +174,17 @@ const placeMarks=computed(()=>Object.entries(g.value.marks).map(([id,name])=>{
     <div class="speaker"><Art kind="tower"/><div><small>第一章 · 余烬王国</small><h2>魔王死后的第十七年</h2></div></div>
     <div class="entry"><h3>点选移动</h3><p>点人物、楼梯、商店或物品，自动走近并互动。点空地只走路，点自己停下，改点会取消上一个目标。门和特殊机关需站到旁边再点。手机长按、电脑右键标记格子。</p></div>
     <div class="entry"><h3>战斗与探查</h3><p>点普通怪自动走近开战，守将、精英和首领会先让你确认。先点「探查」，再点怪物可原地查看属性和战利品。点空地退出探查。</p></div>
-    <div class="entry"><h3>战斗历练</h3><p>击败强敌获得更多历练。探查可看具体奖励。积满 10 点升到 2 级，多出的历练保留，本章最高 10 级。</p>
-      <p>每升一级，职业属性自动提升，另得 1 点自由属性。点头像可分配给生命上限、物攻、法攻或防御，也可攒着以后再用。生命只补新增的上限，导师洗点只返还技能点。</p></div>
+    <div class="entry"><h3>战斗历练</h3><p>击败强敌可获得更多历练。升级提升职业属性，另得 1 点自由属性，点头像分配。</p></div>
     <div class="entry"><h3>逐层突破</h3>
-      <p>战中治疗和吸血能恢复旧伤，最多回到满血。可以留几只弱怪，等需要回血时再来。</p>
-      <p>血瓶的位置和回复量进层时就能看到。只要打通一条路就能取药，外围的敌人可以留到以后。</p>
       <p><i class="rankMark sentry" aria-hidden="true"></i>守关怪　点选直接开战，获胜后物攻和法攻各 +2。</p>
       <p><i class="rankMark chief" aria-hidden="true"></i>楼层守将　2～9F 击败本层守将才能上楼，防御 +2。</p>
     </div>
     <div class="entry"><h3>万界遗物</h3><p>拜师和首次抵达 10F、20F 等楼层时，从三件遗物中选一件。自动生效，洗点和重试都会保留。点角色查看本局遗物。</p>
       <p>精英有 3 个词条，整十层首领有 6 个，其中分别有 1 个和 2 个强力词条。7F 炉心按精英计算。探查或暂停战斗可查看效果，金色星标代表强力词条。</p></div>
-    <div class="entry"><h3>开局</h3><p>跟看板娘贝蒂聊聊喜欢的打法，出公会按外貌和地点找老师。认错人也可以接着聊，确认拜师才会定下职业。挑好遗物，带旧信去找烤摊旁的铜冠。</p>
+    <div class="entry"><h3>开局</h3><p>找贝蒂拿便笺，再去城里找导师。拜师后职业固定。</p>
       <p v-for="j in jobs" :key="j.title"><b>{{j.mentor}} · {{j.title}}</b>　{{j.style}}</p></div>
-    <div class="entry"><h3>跟师父学招</h3><p>拜师信物可以当场练习。3F 的课本、6F 的手册和 9F 的残卷各教一招。师父在魔王城各处游玩，点当前目标可查去向。带着教材找到师父，选一件，再点你想说的话。没练的东西会留在包里，学过的课能在剧情里回顾。</p></div>
-    <div class="entry"><h3>技能和普攻</h3><p>{{ rhythm }} 冷却按自身后续的正常行动计算。拜师自带 1 级核心被动和消耗职业资源的条件技。被动最多 4 级，三套预设共享被动与招式等级。免费洗点返还全部投入，保留编排。</p></div>
+    <div class="entry"><h3>跟师父学招</h3><p>把信物或教材交给师父，可学会新招或获得技能点。点当前目标查看师父去向。</p></div>
+    <div class="entry"><h3>技能编排</h3><p>点槽位装入技能，点两个同类槽位交换顺序。冷却按自身正常行动计算。洗点保留编排。</p></div>
     <div class="entry"><h3>战斗与旅途</h3><p>装备到手后在装备页穿戴。战前最多选用一件战斗物品。</p><p>地图血瓶要主动点选才会使用。路过或满血时都能留着，换层后也可以回来取。小药和食物可带走。</p></div>
     <div class="entry"><h3>重复挑战</h3><p>战败或僵持后原地恢复战前生命、战斗道具和余火存量，保留战报。重试不限次，同一敌人、相同战前状态下的暴击、闪避和格挡结果固定。</p>
       <p>地图上只有致命的那一步会退回，之前受到的伤害保留。换层时更新自动档，刷新继续当前进度，另有三个手动档。</p></div>

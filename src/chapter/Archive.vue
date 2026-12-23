@@ -18,7 +18,7 @@ const slots=computed(()=>{
 const classic=location.protocol!=='file:'
 </script>
 <template>
-  <p class="subtle">换层更新自动档，刷新继续当前进度。读档会一并恢复生命、商店、遗物和敌人词条。存档仅在本浏览器、本地址保存。</p>
+  <p class="subtle">换层自动存档，刷新继续游戏。存档仅保存在当前浏览器和地址。</p>
   <section v-for="slot in slots" :key="slot.key" class="entry saveSlot">
     <div class="itemLine">
       <Art :kind="slot.data?jobIcon(slot.data.job):'journal'"/>

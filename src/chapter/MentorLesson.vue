@@ -46,7 +46,7 @@ function start(item:Lesson) {
       <Art :kind="finished.skill?skillIcon(run.job!,finished.skill):finished.icon"/>
       <h3>{{ finished.reward }}</h3>
     </div>
-    <small v-if="finished.skill && !run.presets[run.preset].includes(finished.skill)">当前预设没有装入这招，可在技能编排中换上。</small>
+    <small v-if="finished.skill && !run.presets[run.preset].includes(finished.skill)">未装入当前预设</small>
     <div class="actions">
       <button v-if="plan.ready.length" class="primary small" @click="finished=undefined">再请教一件</button>
       <button v-else class="primary small" @click="close">谢谢师父</button>
@@ -59,7 +59,7 @@ function start(item:Lesson) {
         <span><small>{{ item.source }}</small><b>请教 · {{ item.name }}</b></span>
         <span class="reward">{{ item.reward }} ›</span>
       </span>
-      <small v-if="item.skill">{{ skills[run.job!][item.skill].info }}</small>
+      <small v-if="item.skill">{{ skills[run.job!][item.skill].brief }}</small>
     </button>
   </template>
   <p v-else-if="hint" class="prose">{{ voice.caption(hint) }}<VoiceReplay :line="hint"/></p>

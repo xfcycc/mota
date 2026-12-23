@@ -4,9 +4,8 @@ import { useSession } from './session'
 import { furyText, relics } from './relics'
 import { attributes, breakdown, equip, foodHealing, gearStats, outfit, setSkill, train, trainPassive, useFood } from './inventory'
 import { gear, items, statText, statKeys, statNames, grades, battleItems } from './content/items'
-import { jobs, skills, isActive, maxPassive, passiveText, pathLabels, presetNames, skillKeys, spellPaths, pets, rhythm, skillCooldown } from './content/jobs'
+import { jobs, skills, isActive, maxPassive, passiveText, pathLabels, presetNames, skillKeys, spellPaths, pets, skillCooldown } from './content/jobs'
 import { courses } from './content/lessons'
-import { training } from './quests'
 import { isEnemy, sites } from './content/tower'
 import { wearSlots, type Slot, type Skill, type SpellPath, type Stats } from './model'
 import { jobIcon, heroResource, skillIcon } from './icons'
@@ -37,7 +36,7 @@ const itemKinds=computed(()=>Object.entries(g.value.bag).filter(([,n])=>n>0).map
 })))
 const format=(k:keyof Stats,value:number)=>value+(['critDmg','crit','pen','block','dodge'].includes(k)?'%':'')
 const tier=(k:Skill)=>g.value.learned[k]===2?'精通':'入门'
-const cooldown=(k:Skill)=>skillCooldown(g.value.job!,k,g.value.learned[k]===2,g.value.passiveLevel)
+const cooldown=(k:Skill,mastered=g.value.learned[k]===2)=>k==='E'?'每场一次':'冷却 '+skillCooldown(g.value.job!,k,mastered,g.value.passiveLevel)+' 次行动'
 function destinations(id:string):Slot[] {
   if (g.value.job===0 && gear[id].slot==='主手') {
     if (mode.value==='全部') return ['主手','第二主手']
@@ -88,10 +87,10 @@ function prepare(id:string) {
 }
 function upgrade(k:Skill) {
   const skill=skillList.value[k]
-  ask('精通 · '+skill.name,'花费 1 技能点。'+skill.upgraded+' 可在技能页免费洗点。','精通',()=>commit(train(g.value,k),'book'))
+  ask('精通 · '+skill.name,skill.upgraded+cooldown(k,true),'精通 · 1 点',()=>commit(train(g.value,k),'book'))
 }
 function upgradePassive() {
-  ask(job.value.passive+' · '+(g.value.passiveLevel+1)+' 级','花费 1 技能点。'+nextPassive.value,'升级',()=>commit(trainPassive(g.value),'book'))
+  ask(job.value.passive+' · '+(g.value.passiveLevel+1)+' 级',nextPassive.value,'升级 · 1 点',()=>commit(trainPassive(g.value),'book'))
 }
 </script>
 <template>
@@ -126,7 +125,6 @@ function upgradePassive() {
       <button class="btn" @click="open('skills',true)">技能编排</button>
       <button class="btn" @click="open('pets',true)">伙伴</button>
     </div>
-    <p class="prose"><b>{{ job.passive }} · {{ g.passiveLevel }} 级</b>　{{ passive }}{{ job.trait }}</p>
     <p v-if="g.pet" class="prose">{{ pets[g.pet].name }} · {{ pets[g.pet].effect }}</p>
     <h3 class="subhead">本局遗物 · {{ g.relics.length }}</h3>
     <div v-for="(id,index) in g.relics" :key="id" class="entry itemLine">
@@ -186,8 +184,7 @@ function upgradePassive() {
         </button>
       </div>
     </div>
-    <p v-if="!itemKinds.length" class="subtle">背包还是空的。装备可以在右上角查看。</p>
-    <p class="subtle">普通战只用手动预选的那一件，打完自动清空预选。守将、精英与首领在战前单独选择。</p>
+    <p v-if="!itemKinds.length" class="subtle">背包还是空的。</p>
   </template>
   <template v-if="panel==='skills'">
     <div class="between skillToolbar">
@@ -201,7 +198,6 @@ function upgradePassive() {
         <button class="small btn" :disabled="!refundablePoints" @click="respec">免费洗点</button>
       </div>
     </div>
-    <p class="subtle">{{ training(g).hint }}</p>
     <section class="entry coreSkill">
       <div class="between">
         <h3 class="withIcon"><Art :kind="heroResource[g.job!]"/>{{ job.passive }} · {{ g.passiveLevel }}/{{ maxPassive }}</h3>
@@ -213,9 +209,7 @@ function upgradePassive() {
         <button v-for="p in spellPaths" :key="p" :aria-pressed="p===path" @click="choosePath(p)">{{ pathLabels[p] }}</button>
       </div>
       <p><b>{{ passive }}</b></p>
-      <small v-if="nextPassive">下一级　{{ nextPassive }}</small>
     </section>
-    <p class="subtle">{{ rhythm }}</p>
     <div class="skillSlots">
       <button v-for="(k,i) in row" :key="i" :class="{cond:i>3}" :aria-pressed="actSlot===i" @click="tapSlot(i)">
         <small>{{ i<4?'主动 '+(i+1):'条件 '+(i-3) }}</small>
@@ -227,13 +221,11 @@ function upgradePassive() {
       <b>选择{{ actSlot<4?'主动':'条件' }}技能</b>
       <button class="small btn" @click="changeSkill(null)">留空</button>
     </div>
-    <p v-else class="subtle">点两个同类槽位交换顺序，或选中槽位后从下方装入。</p>
     <div class="entryGrid">
       <template v-for="k in learned" :key="k">
         <div v-if="actSlot===undefined || isActive(k)===(actSlot<4)" class="entry">
-          <div class="between"><h3 class="withIcon"><Art :kind="skillIcon(g.job!,k)"/>{{ skillList[k].name }}</h3><small>{{ tier(k) }} · {{ k==='E'?'每场一次':'冷却 '+cooldown(k)+' 次行动' }}</small></div>
-          <p>{{ skillList[k].info }}</p>
-          <small :class="{reward:g.learned[k]===2}">精通 · {{ skillList[k].upgraded }}</small>
+          <div class="between"><h3 class="withIcon"><Art :kind="skillIcon(g.job!,k)"/>{{ skillList[k].name }}</h3><small>{{ tier(k) }} · {{ cooldown(k) }}</small></div>
+          <p>{{ g.learned[k]===2?skillList[k].upgraded:skillList[k].info }}</p>
           <div class="actions">
             <button v-if="g.learned[k]===1" class="small btn" :disabled="!g.points" @click="upgrade(k)">精通 · 1 点</button>
             <button v-if="actSlot!==undefined" class="small primary" @click="changeSkill(k)">装入</button>
@@ -241,6 +233,5 @@ function upgradePassive() {
         </div>
       </template>
     </div>
-    <p class="subtle">三套预设共享被动和精通等级。拜师信物、调查所得和七楼旧物各可向师父请教一次，合计 3 技能点。</p>
   </template>
 </template>

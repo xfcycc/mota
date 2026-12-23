@@ -2,7 +2,7 @@
 import type { voiceLines } from './lines'
 
 export const remainingLines: typeof voiceLines = [
-  // 你 · 随性男声
+  // 你 · 清亮男声Pro
   ['v01-001', '你', '你车上什么都没装呀。', '疑惑'],
   ['v01-002', '你', '哪儿还有人要下来？', '惊讶'],
   ['v01-003', '你', '那把黄钥匙怎么挂得那么矮？', '疑惑'],

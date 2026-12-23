@@ -71,7 +71,7 @@ function startRun() {
     g.flags['f1.C']=true
     arrive(g,'f1',sites['f2.D'].landing!)
     travel(g,sites['f1.U'])
-    for (const event of ['hall','letter','f1','crown','f2']) recordStory(g,event)
+    for (const event of ['hall.E','letter','crown','f2']) recordStory(g,event)
     g.lastMessage=places.f2.paragraphs[0]
   }
   return g
@@ -79,6 +79,7 @@ function startRun() {
 
 function createSession() {
   const initial=readSlot('current')
+  const atTitle=ref(!initial && import.meta.env.MODE!=='camp')
   const run=ref<Run>(initial && initial!=='invalid' ? initial.run : startRun())
   // 尚未单独设置过音乐时，沿用旧版玩家的静音选择。
   const prefs=reactive(readPreferences(audible.value && volume.value>0))
@@ -268,14 +269,6 @@ function createSession() {
   }
   function resume() {
     const g=run.value
-    if (g.scene==='hall' && g.job===null && g.preference===null && !g.steps) {
-      recordStory(g,'hall')
-      remember(book.people,'hall.E')
-      storeValue('book',book)
-      g.flags['hall.E']=true
-      atDesk(eventDialogue('hall'))
-      persist()
-    }
     if (g.battle) {
       showBattle(g.battle)
       unlockBattleAudio()
@@ -350,7 +343,7 @@ function createSession() {
       offerRelic(true)
     }
     present([phrase(teacher.mentor,teacher.invitation,undefined,'肃')],{
-      note:'回应后本局职业固定为'+teacher.title+'，接着挑选一件拜师礼。',
+      note:'拜师后职业固定为'+teacher.title,
       choices:[{label:'再想想',action:()=>{}},{label:teacher.answer,primary:true,action:accept}],
     })
   }
@@ -827,29 +820,32 @@ function createSession() {
     if (o.kind==='switch') return g.flags[k]?'已开启':k==='f7.L'?'在旁边操作，接通货梯与北梯电源':'在旁边操作，打通 8F 回梯'
     if (isDoor(o)) return '相邻开启 · 需要 1 把'+items[o.kind].name
     if (coins[k]) return '金币 +'+coins[k]
-    if (isBottle(o)) return '点取恢复最多 '+bottleAmount(o)+' 生命，路过不消耗'
+    if (isBottle(o)) return '生命 +'+bottleAmount(o)
     if (o.kind==='heal') return foodNote(g,foodDrops[k]??'small')
     if (o.kind==='gem') return statText(gems[o.tag])
     if (g.job!==null && (o.kind==='skill' || o.kind==='task' && !g.flags[k])) {
       const item=lessonAt(g.job,k)
       if (item) return item.name+' · 找'+jobs[g.job].mentor+'，'+item.reward
     }
-    if (o.kind==='stairs' || o.kind==='building') return blocked(g,o) || '点选前往'
-    if (o.kind==='equip') return '拾取后在装备页穿戴'
-    if (o.kind==='chest') return '点选后自动走近并开箱'
-    return '点选后自动走近'
+    if (o.kind==='stairs' || o.kind==='building') return blocked(g,o) || ''
+    return ''
   }
   function goShop(name:string) {
     venue.value=name
     open('shop',true)
   }
+  function begin() {
+    atTitle.value=false
+    persist()
+  }
   onMounted(()=>{
+    if (atTitle.value) return
     // 军营独立试玩跳过拜师，首次显示候选前也要保存本局种子。
     if (!initial && import.meta.env.MODE==='camp') persist()
     resume()
   })
   onBeforeUnmount(stopTimers)
-  return { run,book,prefs,mapLabels,scene,job,stats,progress,freePoints,levelPreview,objective,panel,toast,levelNotice,warning,trail,walking,
+  return { atTitle,begin,run,book,prefs,mapLabels,scene,job,stats,progress,freePoints,levelPreview,objective,panel,toast,levelNotice,warning,trail,walking,
     roadside,firstMeeting,nextLine,fieldTalk,...theatre,atDesk,voice,
     focus,selected,local,enemyId,preparing,item,venue,question,fight,stage,bars,battleImpact,playing,paused,royal,finishRoyal,archiveRevision,
     open,close,ask,confirmAction,commit,mark,select,act,at,describe,clearMotion,

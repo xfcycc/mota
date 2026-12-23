@@ -6,10 +6,10 @@ import { speakerArt, type Choice } from './conversation'
 import Art from './Art.vue'
 import Portrait from './Portrait.vue'
 import VoiceReplay from './VoiceReplay.vue'
-import { recorded, type VoiceLine } from './voice'
+import type { VoiceLine } from './voice'
 import './conversation.css'
 
-const {run,scene,conversation,speaking,cursor,conclude,voice}=useSession()
+const {run,conversation,speaking,cursor,conclude,voice}=useSession()
 const stage=ref<HTMLElement>()
 const transcript=ref<HTMLElement>()
 const auto=ref(!!conversation.value?.auto),past=ref(false)
@@ -20,9 +20,6 @@ const seen=ref<{name:string;words:string;self:boolean;line:VoiceLine}[]>([])
 const visible=ref(0)
 const active=computed(()=>conversation.value!)
 const line=computed(()=>speaking.value!)
-// 新局第一句出现在首次交互之前，浏览器此时可能尚未允许发声。
-const opening=run.value.scene==='hall' && !run.value.steps && run.value.preference===null && run.value.job===null
-const awaitingTap=ref(opening && !navigator.userActivation?.hasBeenActive && voice.enabled.value && recorded(line.value))
 const art=computed(()=>speakerArt(line.value,run.value.job))
 const self=computed(()=>line.value.speaker==='你')
 const who=computed(()=>self.value?run.value.name||'你':line.value.speaker)
@@ -31,13 +28,12 @@ const full=computed(()=>visible.value>=text.value.length)
 const last=computed(()=>cursor.value===active.value.lines.length-1)
 const options=computed(()=>last.value?active.value.choices:undefined)
 const choosing=computed(()=>!!options.value?.length)
-const nextLabel=computed(()=>awaitingTap.value?'播放开场对白':!full.value?'显示全文':choosing.value?'请选择回应':last.value?'结束对话':'下一句')
+const nextLabel=computed(()=>!full.value?'显示全文':choosing.value?'请选择回应':last.value?'结束对话':'下一句')
 function remember() {
   seen.value.push({name:who.value,words:text.value.join(''),self:self.value,line:line.value})
 }
 function advance() {
   if (past.value || !conversation.value) return
-  if (awaitingTap.value) { awaitingTap.value=false;return }
   if (!full.value) { visible.value=text.value.length;return }
   if (choosing.value) return
   remember()
@@ -55,7 +51,6 @@ function leave() {
   done()
 }
 function skipLines() {
-  awaitingTap.value=false
   voice.stop()
   if (active.value.choices?.length) {
     if (full.value && !last.value) remember()
@@ -90,9 +85,9 @@ watch(speaking,current=>{
   if (current.expression===2) fieldSound('key')
   nextTick(()=>stage.value?.focus({preventScroll:true}))
 },{immediate:true,flush:'sync'})
-watch([speaking,past,hidden,awaitingTap],([current,reading,away,waiting])=>{
+watch([speaking,past,hidden],([current,reading,away])=>{
   if (!current) return
-  if (reading || away || waiting || current===skipped) voice.stop()
+  if (reading || away || current===skipped) voice.stop()
   else void voice.play(current)
 },{immediate:true})
 watch([speaking,past,hidden,auto,full,voice.busy],([current,reading,away,play,shown,busy],_,cleanup)=>{
@@ -113,16 +108,13 @@ watch([speaking,past,hidden,auto,full,voice.busy],([current,reading,away,play,sh
 
 <template>
   <section ref="stage" class="exchange" role="dialog" aria-modal="true" aria-label="对话" tabindex="-1" @keydown="keys">
-    <div class="storyTools">
-      <div class="placeName"><Art kind="north"/><b>{{scene.floor}}F</b>{{scene.name}}</div>
-      <div class="playback">
-        <button v-if="!past" :aria-pressed="auto" @click="awaitingTap=false;auto=!auto">
-          <span aria-hidden="true">{{ auto?'Ⅱ':'▷' }}</span> 自动
-        </button>
-        <button :aria-pressed="past" @click="history">{{past?'返回对话':'记录'}}</button>
-        <button v-if="!past" :disabled="choosing && full" @click="skipLines">跳过 <span aria-hidden="true">»</span></button>
-        <button v-if="!past && active.leave" aria-label="稍后再聊" title="稍后再聊" @click="leave">×</button>
-      </div>
+    <div class="playback">
+      <button v-if="!past" :aria-pressed="auto" @click="auto=!auto">
+        <span aria-hidden="true">{{ auto?'Ⅱ':'▷' }}</span> 自动
+      </button>
+      <button :aria-pressed="past" @click="history">{{past?'返回对话':'记录'}}</button>
+      <button v-if="!past" :disabled="choosing && full" @click="skipLines">跳过 <span aria-hidden="true">»</span></button>
+      <button v-if="!past && active.leave" aria-label="稍后再聊" title="稍后再聊" @click="leave">×</button>
     </div>
     <section v-if="past" class="backlog panel">
       <h2>对话记录</h2>
@@ -134,20 +126,19 @@ watch([speaking,past,hidden,auto,full,voice.busy],([current,reading,away,play,sh
     <template v-else>
       <div class="advanceArea" aria-hidden="true" @click="advance"></div>
       <div class="speechDeck panel" :class="{self}">
-        <div class="bust" :key="art" aria-hidden="true">
+        <div class="bust" aria-hidden="true">
           <Portrait :kind="art" :expression="line.expression"/>
         </div>
-        <VoiceReplay v-if="!awaitingTap" class="sayAgain" :line="line"/>
+        <VoiceReplay class="sayAgain" :line="line"/>
         <button class="utterance" :aria-label="nextLabel" :disabled="choosing && full" @click="advance">
           <span class="nameplate"><b>{{who}}</b><span v-if="line.title">{{line.title}}</span></span>
-          <span class="words" aria-hidden="true">{{ text.slice(0,visible).join('') }}<span class="unspoken">{{ text.slice(visible).join('') }}</span></span>
+          <span :key="cursor" class="words" aria-hidden="true">{{ text.slice(0,visible).join('') }}<span class="unspoken">{{ text.slice(visible).join('') }}</span></span>
           <span class="turnHint">
-            <span v-if="awaitingTap">▶ 点按播放开场对白</span>
-            <span v-else-if="active.lines.length>1">{{cursor+1}} / {{active.lines.length}}</span>
+            <span v-if="active.note && (last || active.demo)" class="dialogueNote">{{active.note}}</span>
+            <span v-if="active.lines.length>1">{{cursor+1}} / {{active.lines.length}}</span>
             <i v-if="full && !choosing" aria-hidden="true"></i>
           </span>
         </button>
-        <div v-if="active.note && (last || active.demo)" class="dialogueNote">{{active.note}}</div>
         <div v-if="options?.length" class="answers" :class="{many:options.length>2}" :style="{visibility:full?'visible':'hidden'}">
           <button v-for="choice in options" :key="choice.label" :class="choice.primary?'primary':'btn'" @click="reply(choice)">
             <Art v-if="choice.icon" :kind="choice.icon"/>

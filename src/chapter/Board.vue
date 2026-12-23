@@ -21,7 +21,6 @@ const {
   run,scene,walking,trail,focus,selected,local,objective,select,act,describe,mark,prefs,open,
   clearMotion,scouting,toggleScouting,roadside,mapLabels,toast,levelNotice,conversation,speaking,
 }=useSession()
-const prologue=computed(()=>!!conversation.value && scene.value.key==='hall' && !run.value.steps && !focus.value && run.value.job===null)
 const voice=computed(()=>{
   const line=speaking.value??roadside.value[0]
   if (!line) return ''
@@ -81,15 +80,6 @@ const {gesture,stride}=useResidentMotion(hover,pressed,p=>{
 })
 const mapStyle=computed(()=>{
   const {n,w,h,x,y}=camera.value
-  if (conversation.value) {
-    const player=run.value.pos
-    const other=selected.value?.pos??player
-    return {
-      '--cols':w,'--rows':h,'--camera-x':(player%w+other%w+1)/2,
-      '--camera-y':(Math.floor(player/w)+Math.floor(other/w)+1)/2,
-      backgroundImage:'url('+terrain['./art/maps/'+scene.value.key+'.webp']+')',
-    }
-  }
   return {
     width:w/n*100+'%',height:h/n*100+'%',
     left:w<n?(n-w)*50/n+'%':'0',
@@ -143,7 +133,7 @@ const cells=computed(()=>{
   const teacher=s.floor===1 && g.job!==null && training(g).ready.length
     ? (s.key==='f1' && tour(g)[g.job].entrance) || mentorKeys[g.job] : null
   const list=[]
-  const margin=conversation.value?5:1
+  const margin=1
   for (let r=Math.max(0,y-margin);r<Math.min(h,y+n+margin);r++) {
     for (let col=Math.max(0,x-margin);col<Math.min(w,x+n+margin);col++) {
       const p=r*w+col, o=siteHere(g,s,p), t=s.tiles[p], wall=t==='#'
@@ -260,7 +250,7 @@ onBeforeUnmount(()=>{clearHold();window.removeEventListener('resize',resize);win
     <button v-if="!bearing" class="labelsBtn" @click="mapLabels=!mapLabels" :aria-pressed="mapLabels">{{ scene.threats.length?'标注':mapLabels?'隐藏标注':'显示标注' }}</button>
   </div>
   <div class="viewport" :class="{scouting}" :style="{ '--side':camera.n }">
-    <div class="tilemap" :key="scene.key" :style="mapStyle" :class="{labelled:mapLabels && !conversation,prologue}" role="group" :aria-label="scene.name" @pointerleave="hover=undefined">
+    <div class="tilemap" :key="scene.key" :style="mapStyle" :class="{labelled:mapLabels}" role="group" :aria-label="scene.name" @pointerleave="hover=undefined">
       <button v-for="cell in cells" :key="cell.pos" class="cell" :class="cell.classes"
         :style="cell.style" tabindex="-1" :aria-label="cell.label"
         @pointerenter="e=>{if(e.pointerType==='mouse') hover=cell.door??cell.o}"
@@ -277,15 +267,11 @@ onBeforeUnmount(()=>{clearHold();window.removeEventListener('resize',resize);win
         <span v-else-if="cell.objectiveHere" aria-hidden="true" class="call">◆</span>
         <i v-if="cell.marked" class="marked"></i>
       </button>
-      <div v-if="prologue" class="cell npc cameo" :class="{speaking:voice==='xiaoman'}">
-        <MapObject :run="run" kind="xiaoman" :frame="voice==='xiaoman' && speaking?.expression===1?2:0"/>
-        <span v-if="voice==='xiaoman'" class="remark">{{reaction}}</span>
-      </div>
       <div class="walker" :class="{speaking:voice==='player'}" :style="playerStyle">
         <span v-if="voice==='player' && conversation" :class="['remark',bubblePosition(run.pos)]">{{reaction}}</span>
         <div class="walkerBody" :class="{running:walking}">
           <Art v-if="noviceStride" kind="novice" :frame="stepping?1:3" :style="{scale:facing===1?'-1 1':'1'}"/>
-          <Art v-else :kind="jobIcon(run.job)" :frame="prologue?(voice==='clerk'||run.preference!==null?2:1):playerFrame"/>
+          <Art v-else :kind="jobIcon(run.job)" :frame="playerFrame"/>
         </div>
         <Art v-if="run.pet" class="familiar" :kind="run.pet==='stone'?'pet':'moth'"/>
         <Art v-if="underfoot" class="footBottle" kind="potion"/>

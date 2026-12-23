@@ -128,8 +128,8 @@ blockquote { background:#302c40;padding:11px 14px;border-left:3px solid #b77737;
 .landingList { display:grid;margin-top:9px;gap:5px }
 .landingList button { display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:40px;padding:8px 10px;font-size:13px;border-radius:4px;background:#304362;text-align:left }
 .landingList b { white-space:nowrap;color:var(--jade) }
-.skillIntro { padding:10px 12px;background:var(--slate);border-left:2px solid var(--bronze);border-radius:3px }
-.skillIntro>.art { width:28px;margin-right:4px }
+.skillIntro { display:grid;grid-template-columns:28px 4.5em 1fr;align-items:center;gap:8px;padding:7px 10px;background:var(--slate);border-left:2px solid var(--bronze);border-radius:3px }
+.skillIntro>.art { width:28px }
 .skillIntro b,.speaker h2,.entry h3 { color:var(--deep) }
 .capBar .small { color:var(--ink);padding-inline:10px;border:1px solid var(--line) }
 .modal summary { cursor:pointer;color:var(--deep);font-weight:700 }

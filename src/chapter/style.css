@@ -26,6 +26,7 @@
 }
 * { box-sizing:border-box }
 body { margin:0 }
+html { scrollbar-gutter:stable }
 body.has-modal { overflow:hidden }
 button,select,input { font:inherit;color:inherit;touch-action:manipulation }
 button { cursor:pointer;line-height:1.4;max-width:100%;font-weight:700;background:none;border:0;padding:0;-webkit-tap-highlight-color:transparent }
@@ -43,7 +44,26 @@ svg { display:block }
   position:fixed;z-index:-1;inset:0;pointer-events:none;
   background:linear-gradient(#0d11235e,#14152d28 40%,#0b0f23a3),var(--landscape) center center/cover no-repeat,#141628
 }
-.gameWrap { --field:clamp(460px,min(54vw,100svh - 238px),760px);--gap:clamp(12px,1.3vw,24px);max-width:min(100% - 42px,calc(var(--field) + 540px));margin:auto;padding:clamp(10px,2vh,26px) 0 16px}
+.startScreen {
+  min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  padding:30px 12px max(11svh,env(safe-area-inset-bottom));
+  background:linear-gradient(transparent 33%,#1c12314a 54%,#100f24ec),var(--landscape) 60% center/cover no-repeat;
+}
+.startScreen h1 {
+  color:#fff4ce;font-size:clamp(48px,min(15vw,11svh),112px);font-weight:950;letter-spacing:.09em;
+  padding-left:.09em;paint-order:stroke fill;-webkit-text-stroke:.12em #28152a;
+  text-shadow:0 .06em #d7823b,0 .1em #28152a,0 .14em .24em #140a1f
+}
+.startScreen p {
+  display:flex;align-items:center;gap:1em;margin:1.5svh 0 6svh;color:#ffe7a6;font-weight:800;
+  font-size:clamp(16px,2.6svh,26px);letter-spacing:.16em;text-shadow:0 2px 3px #130b1f
+}
+.startScreen p::before,.startScreen p::after {
+  content:"";height:2px;width:clamp(36px,8vw,110px);background:linear-gradient(90deg,transparent,#ffd382)
+}
+.startScreen p::after { scale:-1 1 }
+.startScreen .primary { width:min(70vw,256px);min-height:56px;font-size:20px;letter-spacing:.2em;text-indent:.2em }
+.gameWrap { --field:clamp(460px,min(54vw,96svh - 294px),760px);--gap:clamp(12px,1.3vw,24px);max-width:min(100% - 42px,calc(var(--field) + 540px));margin:auto;padding:clamp(10px,2vh,26px) 0 16px}
 .topBar,.brand,.toolbar,.btn,.primary,.small,.textButton,.between,.withIcon,.actions,.pills,.setting,.capBar,.itemLine,.speaker,.mapTitle,.targetLine,.levelButton,.dangerBtn,.labelsBtn {
   display:flex;align-items:center;gap:9px
 }
@@ -161,7 +181,7 @@ svg { display:block }
 }
 button:active:not(:disabled,.cell) { transform:translateY(1px) }
 @media (max-height:790px) and (min-width:921px) {
-  .gameWrap { padding-top:7px;--field:clamp(418px,min(53vw,100svh - 206px),610px) }
+  .gameWrap { padding-top:7px;--field:clamp(368px,min(53vw,100svh - 296px),510px) }
   .topBar { margin-bottom:10px;min-height:48px }
   .brand .art { width:47px }
   .brand strong { font-size:24px }
@@ -199,6 +219,7 @@ button:active:not(:disabled,.cell) { transform:translateY(1px) }
   .toolbar .gearBtn { width:37px }
   .gameLayout { display:flex;flex-direction:column;gap:8px }
   .gameLayout>* { width:100% }
+  .gameLayout .mapFrame { order:-1 }
   .rightRail { display:contents }
   .questChip strong .art { display:none }
   .questChip { order:1;display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:5px }
@@ -262,9 +283,13 @@ button:active:not(:disabled,.cell) { transform:translateY(1px) }
   .gameMenu .art { width:21px }
   .toolbar .btn { padding:5px 6px }
 }
+/* 探索和对话使用相同的地图尺寸，窄屏在下方留出两排回应的位置。 */
+@media (max-width:599px) {
+  .gameLayout .mapFrame { width:min(100%,max(300px,100svh - 348px));align-self:center }
+}
 /* 平板竖屏和桌面窄窗把信息放到右侧，避免头像挤走地图下半部。 */
 @media (min-width:600px) and (max-width:920px) and (min-height:571px) {
-  .gameWrap { max-width:min(100% - 22px,100svh + 88px);--gap:10px }
+  .gameWrap { max-width:min(100% - 22px,100svh - 247px + clamp(182px,30vw,232px));--gap:10px }
   .gameLayout { display:grid;grid-template-columns:minmax(0,1fr) clamp(182px,30vw,232px);grid-template-rows:auto 1fr;gap:var(--gap) }
   .gameLayout .mapFrame { grid-area:1/1/3/2 }
   .profile,.rightRail { display:flex;align-items:stretch;flex-direction:column;grid-column:2 }
@@ -289,7 +314,7 @@ button:active:not(:disabled,.cell) { transform:translateY(1px) }
   .gameMenu button { min-height:36px;padding:4px 0;gap:4px }
   .gameMenu .art { width:22px }
 }
-@media (orientation:landscape) and (max-height:570px) and (min-width:640px) {
+@media (orientation:landscape) and (max-height:570px) and (min-width:600px) {
   .gameWrap { max-width:100%;padding:2px max(8px,env(safe-area-inset-right)) 3px max(8px,env(safe-area-inset-left)) }
   .topBar { height:34px;min-height:0;margin-bottom:3px }
   .toolbar .btn { font-size:12px;min-height:33px;padding:3px 7px }
@@ -297,7 +322,7 @@ button:active:not(:disabled,.cell) { transform:translateY(1px) }
   .brand .art { width:34px }
   .brand strong { font-size:18px }
   .brand small { display:none }
-  .gameLayout { display:grid;grid-template-columns:minmax(128px,1fr) min(51vw,max(276px,100svh - 102px)) minmax(135px,1fr);gap:7px;align-items:start }
+  .gameLayout { display:grid;grid-template-columns:minmax(128px,1fr) min(51vw,max(225px,100svh - 192px)) minmax(135px,1fr);gap:7px;align-items:start }
   .gameLayout .mapFrame { padding:0 6px 4px;order:0 }
   .mapFrame .mapTitle { gap:5px;min-height:37px;padding:2px 1px }
   .mapFrame .mapTitle h1 { font-size:14px }

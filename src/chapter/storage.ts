@@ -260,8 +260,9 @@ export function readSlot(id:SaveName):SlotStatus {
     restoreMaterial(v.run)
     if (v.run.storyLog===undefined) restoreStory(v.run)
     else {
-      // 两段旧对白改由小药和拍卖会余款触发，已读记录跟随新入口。
-      v.run.storyLog=v.run.storyLog.map(key=>key==='f5.?'?'f5.p':key==='f8.?'?'f8.C':key).filter(knownStory)
+      // 已读记录跟随新入口，避免旧档再次触发同一段对白。
+      const moved:Record<string,string>={hall:'f1.a',f1:'f1.b','f5.?':'f5.p','f8.?':'f8.C'}
+      v.run.storyLog=v.run.storyLog.map(key=>moved[key]??key).filter(knownStory)
     }
     // 不往旧档已经走过的楼层塞怪，避免封住角色、飞行落点或原有的回程路线。
     if (!v.run.flags.ranks) {

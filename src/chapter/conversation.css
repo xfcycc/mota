@@ -1,46 +1,16 @@
-/* 对话期间沿用可交互地图，镜头聚焦两人。底部台词框独占自己的高度。 */
-.kingdom.inConversation {
-  position:fixed;inset:0;display:flex;flex-direction:column;min-height:0;height:100dvh;overflow:hidden;
-  background:#101528;--frameWidth:min(94vw,940px);--portrait:clamp(146px,21vw,228px)
-}
-.inConversation .worldBackdrop { filter:blur(5px) brightness(.56);scale:1.04 }
-.inConversation .gameWrap { display:flex;width:100%;max-width:none;flex:1;min-height:0;margin:0;padding:0 }
-.inConversation .gameLayout { width:100%;display:block }
-.inConversation :is(.topBar,.profile,.rightRail,.mapTitle,.targetLine,.tileTag,.call,.marked,.rankMark,.dangerTile,.youTag),
-.inConversation .cell::after,.inConversation .cell::before,.inConversation .mapFrame::after { display:none }
-.inConversation .gameLayout .mapFrame {
-  height:100%;padding:0;box-shadow:none;border:0;background:none;margin:auto;
-  width:min(100%,145svh)
-}
-.inConversation .mapFrame .viewport {
-  width:100%;height:100%;border:0;box-shadow:none;aspect-ratio:auto;container-type:size;border-radius:0;
-  mask-image:linear-gradient(90deg,transparent,#000 13%,#000 87%,transparent)
-}
-.inConversation .tilemap {
-  --size:max(100cqi / var(--cols),100cqh / var(--rows),min(12cqi,12svh));
-  width:calc(var(--cols) * var(--size));height:calc(var(--rows) * var(--size));
-  left:clamp(100% - var(--cols) * var(--size),50% - var(--camera-x) * var(--size),0px);
-  top:clamp(100% - var(--rows) * var(--size),53% - var(--camera-y) * var(--size),0px);
-  transition:none;
-}
-.inConversation .viewport::after {
-  content:"";pointer-events:none;position:absolute;inset:0;z-index:12;
-  background:linear-gradient(#12112394,#11102b00 23%,#10132900 75%,#101528aa)
-}
-.inConversation .cell { box-shadow:none }
-.inConversation .cell:not(.speaking) .piece { filter:brightness(.9) }
+/* 对话只覆盖底栏，地图沿用探索时的布局和镜头。 */
+.inConversation :is(.toolbar,.targetLine) { visibility:hidden }
+.inConversation :is(.profile,.questChip,.menuBox,.welcomeNote) { filter:brightness(.68) }
+.inConversation .cell.candidate { box-shadow:none }
+.inConversation .cell.candidate::before,.inConversation .cell.target::after,.inConversation .cell.speaking .call { display:none }
 .inConversation .cell.speaking { z-index:9 }
 .inConversation .speaking .piece,.inConversation .walker.speaking .walkerBody { filter:drop-shadow(0 1px 5px #ffe18c) }
-.inConversation .walker { transition:none }
 .kneelingKing {
   position:absolute;width:140%;bottom:17%;aspect-ratio:440/339;
   background:url('../battle/royal-poses.webp') 99.51% 90.27% / 285% 369.91% no-repeat;
   filter:drop-shadow(0 3px 1px #260d2a66)
 }
 .speaking .kneelingKing { filter:drop-shadow(0 1px 5px #ffd692) }
-.inConversation .prologue .cameo { grid-column:4;grid-row:5 }
-.inConversation .prologue .cell:has(.piece[data-kind=clerk]) { grid-column:6!important;grid-row:5!important }
-.inConversation .prologue .piece[data-kind=clerk] { scale:-1 1 }
 .remark {
   display:block;position:absolute;z-index:10;bottom:116%;left:50%;translate:-50% 0;
   background:#ffefc9;border:1px solid #39243c;border-radius:6px;box-shadow:0 2px 0 #221628ad;
@@ -48,7 +18,7 @@
   padding:1px 7px;pointer-events:none;animation:remarkIn .22s ease-out
 }
 .remark::after { content:"";position:absolute;top:99%;left:calc(50% - 5px);border:5px solid transparent;border-top-color:#ffefc9 }
-.inConversation .remark { min-width:30px;bottom:119%;font-size:16px;text-align:center }
+.inConversation .remark { min-width:24px;bottom:109%;font-size:13px;text-align:center }
 .walker .remark { bottom:128% }
 .remark:is(.asideLeft,.asideRight) { bottom:75% }
 .remark.asideLeft { left:0 }
@@ -67,123 +37,100 @@
 }
 
 .exchange {
-  flex:none;display:grid;position:relative;outline:none;z-index:20;isolation:isolate;
-  justify-items:center;background:linear-gradient(#10152860,#0e1324 90%);
-  padding:0 0 max(3.5svh,env(safe-area-inset-bottom))
+  --portrait:118px;--deck:148px;
+  position:fixed;inset:0;z-index:20;outline:none;isolation:isolate;
+  display:grid;justify-items:center;align-items:end;padding:0 12px max(12px,env(safe-area-inset-bottom));
+  background:linear-gradient(transparent 65%,#101528a8)
 }
-.exchange::before { content:"";position:absolute;z-index:-1;bottom:100%;width:100%;height:12svh;background:linear-gradient(transparent,#10152860);pointer-events:none }
-.advanceArea { position:fixed;inset:0;z-index:-1;cursor:pointer }
-.storyTools {
-  display:flex;align-items:center;justify-content:space-between;gap:8px;position:fixed;z-index:4;
-  top:max(18px,env(safe-area-inset-top));width:var(--frameWidth);left:50%;transform:translateX(-50%)
+.advanceArea { position:absolute;inset:0;z-index:-1;cursor:pointer }
+.playback {
+  position:absolute;right:max(12px,calc((100% - 1200px)/2));top:max(12px,env(safe-area-inset-top));
+  display:flex;align-items:center;gap:3px;padding:3px;font-size:14px;
+  background:#11182afa;border:1px solid #c69b65;border-radius:5px;box-shadow:0 2px 0 #111322ad
 }
-.placeName,.playback { display:flex;align-items:center;background:#11182aeb;border:1px solid #c69b65;border-radius:5px;box-shadow:0 2px 0 #111322ad }
-.placeName { gap:7px;min-width:0;padding:4px 13px 4px 9px;color:#fff0d0;font-size:15px;font-weight:750 }
-.placeName b { color:var(--gold) }
-.placeName .art { width:28px }
-.playback { padding:3px;font-size:14px;gap:3px;flex:none }
 .playback button { padding:6px 13px;min-height:31px;border-radius:3px;color:#f6e7ce }
 .playback button span { color:var(--gold) }
 .playback button[aria-pressed=true] { background:var(--mint);color:var(--jade) }
 .playback button:enabled:hover,.answers button:enabled:hover { filter:brightness(1.2);background-color:#425773 }
 .speechDeck.panel {
-  width:var(--frameWidth);max-height:77svh;
-  background:linear-gradient(115deg,#24344aeb,#151c34f7 55%,#251c30f5);
-  box-shadow:var(--frame),0 18px 42px #090b1baf
+  display:flex;align-items:center;gap:12px;width:min(100%,1050px);height:var(--deck);padding:12px 18px;
+  background:linear-gradient(115deg,#24344a,#151c34 55%,#251c30);
+  box-shadow:var(--frame),0 10px 24px #090b1baf
 }
-.bust { position:absolute;bottom:calc(100% - 9.4rem);left:12px;width:var(--portrait);filter:drop-shadow(0 4px 8px #0a0b1c9e);animation:bustIn .26s ease-out }
-.bust::before { content:"";position:absolute;inset:14% 0 0;background:radial-gradient(ellipse,#e1ab603f,transparent 68%) }
-.bust>* { width:100%;mask-image:linear-gradient(black 88%,transparent 100%) }
-.bust:has(.art) { text-align:center;bottom:auto;top:10px }
-.bust>.art { width:min(100%,126px);mask-image:none }
-.self .bust { left:auto;right:12px;scale:-1 1 }
-@keyframes bustIn {from{opacity:.25;transform:translateX(-9px)}}
+.bust { flex:none;width:var(--portrait);pointer-events:none;filter:drop-shadow(0 4px 8px #0a0b1c9e) }
+.bust>* { display:block;width:100%;mask-image:linear-gradient(black 88%,transparent 100%) }
+.self .bust { scale:-1 1 }
+.speechDeck .sayAgain { position:absolute;top:12px;left:calc(var(--portrait) + 27px);z-index:1 }
+.sayAgain + .utterance .nameplate { padding-left:32px }
 .utterance {
-  width:100%;min-height:10.7rem;display:flex;flex-direction:column;align-items:stretch;text-align:left;
-  padding:17px 34px 14px calc(var(--portrait) + 35px);gap:10px;cursor:pointer;color:var(--ink)
+  height:100%;flex:1;min-width:0;display:flex;flex-direction:column;align-items:stretch;
+  text-align:left;gap:5px;color:var(--ink);font-weight:550
 }
-.self .utterance { padding-left:34px;padding-right:calc(var(--portrait) + 35px) }
 .utterance:disabled { cursor:default;opacity:1 }
-.utterance:active:not(:disabled) { transform:none }
-.nameplate { display:flex;align-items:baseline;gap:16px;color:var(--gold);font-size:21px;line-height:1.5 }
-.nameplate::after { content:"";flex:1;height:1px;align-self:center;background:linear-gradient(90deg,#bf995b88,transparent) }
+.speechDeck .utterance:active:not(:disabled) { transform:none }
+.nameplate { display:flex;align-items:center;gap:10px;color:var(--gold);font-size:19px;min-height:28px }
+.nameplate::after { content:"";flex:1;height:1px;background:linear-gradient(90deg,#bf995b88,transparent) }
 .nameplate span { font-size:13px;color:#b8c4d7;font-weight:500 }
-.nameplate b { overflow-wrap:anywhere;line-height:1.3 }
-.self .nameplate { flex-direction:row-reverse;color:var(--jade) }
-.self .nameplate::after { transform:rotate(180deg) }
-.speechDeck .sayAgain { position:absolute;z-index:1;top:13px;right:12px }
-.speechDeck.self .sayAgain { left:12px;right:auto }
-.sayAgain + .utterance .nameplate { margin-right:28px }
-.self .sayAgain + .utterance .nameplate { margin:0 0 0 28px }
-.words { display:block;white-space:pre-line;overflow-wrap:anywhere;font-size:clamp(16px,1.66vw,20px);line-height:1.76;letter-spacing:.025em;font-weight:550;text-shadow:0 1px 2px #100f19 }
+.nameplate b,.nameplate span { overflow:hidden;white-space:nowrap;text-overflow:ellipsis }
+.self .nameplate { color:var(--jade) }
+.words {
+  display:block;white-space:pre-line;overflow-wrap:anywhere;overflow:auto;overscroll-behavior:contain;
+  font-size:clamp(15px,1.45vw,17px);line-height:1.48;scrollbar-width:thin
+}
 .unspoken { visibility:hidden }
-.turnHint { display:flex;align-items:center;gap:12px;font:600 12px/1.2 system-ui;color:#aab9cc;align-self:flex-end;margin-top:auto;min-height:14px }
+.turnHint { display:flex;align-items:center;justify-content:flex-end;gap:10px;font:600 12px/1.25 system-ui;color:#aab9cc;margin-top:auto }
 .turnHint i { width:11px;height:8px;background:var(--gold);clip-path:polygon(0 0,100% 0,50% 100%);animation:nextLine 1.1s infinite ease-in-out }
 @keyframes nextLine { 50%{translate:0 3px} }
-.dialogueNote { text-align:center;padding:5px 15px 9px;line-height:1.35;font-size:13px;color:var(--gold) }
-.answers { display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin:0 19px 17px;padding:13px 0 1px;border-top:1px solid #947c5669 }
-.answers.many { display:grid;grid-template-columns:repeat(2,1fr) }
-.answers button { min-height:43px;font-size:15px;line-height:1.5;gap:10px }
-.answers.many button { text-align:left;justify-content:flex-start }
-.answers button .art { width:37px }
-.answers button small { color:var(--gold);font-size:12px }
+.dialogueNote { margin-right:auto;color:var(--gold) }
+.answers {
+  display:grid;gap:7px;flex:0 0 32%;max-height:100%;overflow:auto;overscroll-behavior:contain;
+  padding:3px 3px 5px;scrollbar-width:thin
+}
+.answers.many { grid-template-columns:repeat(2,minmax(0,1fr));flex-basis:45% }
+.answers button { min-height:42px;font-size:14px;line-height:1.35;gap:6px;padding:5px 8px }
+.answers button .art { width:30px }
+.answers button small { color:var(--gold);font-size:12px;line-height:1.4 }
 .answers .primary small { color:#674125 }
-.backlog { width:var(--frameWidth);height:min(75svh,610px);padding:16px 24px;display:flex;flex-direction:column;gap:10px }
+.backlog { width:min(100%,940px);height:min(75svh,610px);padding:16px 24px;display:flex;flex-direction:column;gap:10px }
 .backlog h2 { font-size:19px;color:var(--gold) }
 .backlog div { overflow:auto;overscroll-behavior:contain }
 .backlog p { margin:0;padding:12px 0;white-space:pre-line;border-bottom:1px solid #60799c66 }
 .backlog b { display:block;color:var(--gold);margin-bottom:3px }
 .backlog b.self { color:var(--jade) }
 .srLine { position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden }
-@media(max-width:740px) {
-  .kingdom.inConversation { --portrait:clamp(93px,21vw,142px);--frameWidth:calc(100% - 24px) }
-  .inConversation .mapFrame .viewport { mask-image:none }
-  .storyTools { top:max(11px,env(safe-area-inset-top)) }
-  .playback { padding:2px;gap:2px }
-  .playback button { padding:3px 6px;font-size:12px;min-height:32px }
-  .placeName { font-size:13px;gap:4px;padding:5px 7px;line-height:1.2;min-height:38px }
-  .placeName .art { width:22px }
-  .exchange { padding-bottom:max(12px,env(safe-area-inset-bottom)) }
-  .bust { left:5px;bottom:auto;top:calc(44px - var(--portrait));width:var(--portrait) }
-  .bust:has(.art) { top:calc(42px - var(--portrait)) }
-  .self .bust { right:5px;left:auto }
-  .utterance,.self .utterance { gap:7px;min-height:150px;padding:12px 16px 11px }
-  .nameplate { padding-left:calc(var(--portrait) - 4px);font-size:18px;gap:9px;min-height:31px }
-  .nameplate span { font-size:11px }
-  .self .nameplate { padding:0 calc(var(--portrait) - 4px) 0 0 }
-  .words { font-size:16px;line-height:1.64 }
-  .answers { margin:0 12px 13px;padding:9px 0 3px;gap:7px;max-height:35svh;overflow:auto }
-  .answers button { font-size:13px;min-height:40px;gap:5px;padding:6px 7px }
+@media(max-width:920px) {
+  .exchange { --portrait:86px }
+  .playback { top:10px;right:10px }
+  .playback button { padding:3px 7px;font-size:12px }
+  .answers button { font-size:13px;padding:4px }
+  .answers button .art { display:none }
+}
+@media(max-width:599px) {
+  .inConversation :is(.profile,.questChip,.menuBox) { visibility:hidden }
+  .exchange { --portrait:56px;--deck:clamp(240px,100svh - 100vw - 110px,264px);padding-inline:7px }
+  .speechDeck.panel { display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:4px;padding:10px }
+  .bust { align-self:start;margin-top:12px }
+  .utterance { gap:2px }
+  .words { font-size:clamp(14px,4vw,15px);line-height:1.4 }
+  .answers,.answers.many { grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));max-height:100px;gap:6px;width:100% }
+  .answers button { font-size:12px;min-height:40px;padding:3px }
   .answers button small { font-size:11px }
-  .answers button .art { width:27px }
-  .dialogueNote { font-size:12px;padding:3px 12px 8px }
+  .speechDeck .sayAgain { top:10px;left:calc(var(--portrait) + 12px) }
+  .nameplate { font-size:16px }
+  .nameplate span { font-size:11px }
+  .backlog { padding:12px 15px }
 }
-@media(max-width:510px) {
-  .answers.many { grid-template-columns:1fr }
-  .answers.many button { min-height:40px;padding:5px 10px }
-  .answers.many button .art { width:29px }
-  .answers.many button small { display:inline-block;vertical-align:baseline;margin-right:6px;font-size:11px }
-}
-@media(max-width:360px) {
-  .placeName .art { display:none }
-  .playback button { padding-inline:4px }
-  .nameplate span { display:none }
-  .words { font-size:15px }
-}
-@media(max-height:550px) {
-  .kingdom.inConversation { --portrait:88px;--frameWidth:min(94vw,800px) }
-  .speechDeck.panel { max-height:73svh;overflow-y:auto }
-  .storyTools { top:6px }.playback button { min-height:26px;padding:3px 9px }
-  .exchange { padding-bottom:7px }
-  .bust,.self .bust,.bust:has(.art) { bottom:auto;top:5px }
-  .utterance,.self .utterance { padding:8px 14px 7px calc(var(--portrait) + 21px);gap:2px;min-height:96px }
-  .self .utterance { padding:8px calc(var(--portrait) + 21px) 7px 14px }
-  .nameplate,.self .nameplate { font-size:15px;padding:0;min-height:20px }
-  .words { font-size:14px;line-height:1.4 }
-  .answers { gap:5px;margin:0 10px 9px;padding:5px 0 3px }
-  .answers button { min-height:30px;padding:4px 8px;font-size:12px }
-  .answers button .art { width:25px }
-  .dialogueNote { padding:2px 10px 4px }
+@media(max-height:570px) and (min-width:600px) {
+  .exchange { --portrait:68px;--deck:110px;padding-bottom:6px }
+  .speechDeck.panel { padding:8px 12px;gap:5px }
+  .speechDeck .sayAgain { top:6px;left:calc(var(--portrait) + 14px) }
+  .playback { top:3px;padding:1px }
+  .playback button { min-height:26px;padding:3px 7px;font-size:12px }
+  .utterance { gap:2px }
+  .nameplate { font-size:15px;min-height:24px }
+  .words { font-size:14px;line-height:1.35 }
+  .answers button { min-height:33px;font-size:12px;padding:3px }
+  .answers button small { font-size:10px }
 }
 @media(prefers-reduced-motion:reduce) {
   .lessonEffect { display:none }

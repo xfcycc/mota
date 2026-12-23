@@ -108,7 +108,7 @@ const currentRelics=computed(()=>g.value.relics.map(id=>{
 
 <template>
   <template v-if="panel==='manual'">
-    <p class="subtle">{{ scene.name }} · {{ here.length }} 个在场目标。手册只查看资料，回到地图点怪物即可走近挑战。</p>
+    <p class="subtle">{{ scene.name }} · {{ here.length }} 个在场目标</p>
     <div class="entryGrid">
       <button v-for="{o,p,traits,reward,col,row} in here" :key="o.id" class="entry itemLine" @click="inspectEnemy(siteKey(o))">
         <Art :kind="enemyArt(o)"/>
@@ -187,10 +187,7 @@ const currentRelics=computed(()=>g.value.relics.map(id=>{
       <button class="btn" @click="close">继续探查</button>
       <button class="primary" @click="toggleScouting();close()">结束探查</button>
     </div>
-    <template v-else>
-      <p class="subtle">{{ isOrdinary(entry)?'点地图上的普通怪会自动走近开战。可提前从背包预选战斗道具。':'点地图上的对手会自动走近，确认后才会开战。' }}</p>
-      <div class="actions"><button class="btn" @click="close">返回</button></div>
-    </template>
+    <div v-else class="actions"><button class="btn" @click="close">返回</button></div>
   </template>
 
   <template v-else-if="panel==='battle' && b">
@@ -218,7 +215,7 @@ const currentRelics=computed(()=>g.value.relics.map(id=>{
     </div>
     <div class="combatSlots">
       <span v-for="s in slots" :key="s.index" class="combatSkill" :class="{lit:s.lit,cond:s.index>3,cooling:!!s.rest}"
-        :title="s.key?skills[role][s.key].info:undefined">
+        :title="s.key?skills[role][s.key][g.learned[s.key]===2?'upgraded':'info']:undefined">
         <template v-if="s.key">
           <Art :kind="skillIcon(role,s.key)"/><b>{{s.name}}</b>
           <small v-if="s.rest">{{s.rest}}</small>

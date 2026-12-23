@@ -28,7 +28,7 @@ import './style.css'
 import './camp.css'
 
 const {
-  run,stats,job,progress,freePoints,objective,panel,open,close,toast,levelNotice,warning,question,confirmAction,
+  atTitle,begin,run,stats,job,progress,freePoints,objective,panel,open,close,toast,levelNotice,warning,question,confirmAction,
   prefs,conversation,present,atDesk,select,commit,focus,enemyId,paused,pause,skip,scene,royal,finishRoyal,voice,
 }=provideSession()
 const {syncMusic,musicTitle}=useChapterMusic(prefs,scene,voice.busy)
@@ -86,7 +86,12 @@ watch([panel,question,conversation],()=>{
 <template>
 <div class="kingdom" :class="{inCamp:scene.key==='f2',inConversation:conversation}" :style="scenery(scene.key)" @pointerdown.capture="unlockBattleAudio" @click.capture="tapSound">
   <div class="worldBackdrop" aria-hidden="true"></div>
-  <div class="gameWrap" :inert="!!panel||!!question||!!conversation">
+  <main v-if="atTitle" class="startScreen" :style="scenery('f1')">
+    <h1>烬石魔塔</h1>
+    <p>第一章　余烬王国</p>
+    <button class="primary" @click="begin">开始游戏</button>
+  </main>
+  <div v-else class="gameWrap" :inert="!!panel||!!question||!!conversation">
     <header class="topBar">
       <div class="brand">
         <Art kind="tower"/><div><strong>烬石魔塔</strong><small>第一章　余烬王国</small></div>

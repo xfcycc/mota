@@ -35,6 +35,7 @@ watch([visible,voice.busy],([current,busy],_,cleanup)=>{
 
 <style scoped>
 .speech,.quote { display:flex;align-items:center;gap:7px;flex:1;min-width:0 }
+.speech { padding:4px 6px;border:1px solid #8e775c;border-radius:4px;background:#11192c }
 .quote { text-align:left;font-weight:500;color:var(--ink);font-size:14px;line-height:1.5 }
 .quote .art { width:34px;flex:none }
 .quote b { color:var(--jade);margin-right:.6em }

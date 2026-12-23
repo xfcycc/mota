@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { initialSkills, jobs, mentorKeys, passiveText, skills, rhythm } from './content/jobs'
+import { initialSkills, jobs, mentorKeys, skills } from './content/jobs'
 import { gear, items } from './content/items'
 import { foeMap } from './content/enemies'
 import { places } from './content/dialogue'
 import { teacherHint } from './content/lessons'
 import { preferences, tour, whereabouts } from './content/outings'
 import { mentorIcon, skillIcon } from './icons'
-import { attributes, startingGear } from './inventory'
 import { taken, type Job } from './model'
 import { training, treasures } from './quests'
 import { dialogue } from './residents'
@@ -26,10 +25,6 @@ const name=ref('')
 const mentor=computed(()=>mentorKeys.indexOf(focus.value) as Job)
 const subject=computed(()=>jobs[mentor.value])
 const demo=ref(0)
-const intro=computed(()=>{
-  const j=mentor.value
-  return attributes({ ...run.value, job:j, equipped:startingGear(j), growth:{},passiveLevel:1 })
-})
 const npcText=computed(()=>dialogue(run.value,focus.value,firstMeeting.value))
 const redirect=computed(()=>[
   '这个交给'+job.value.mentor+'吧。学完了找我试招。嗯，我也有点想知道它能不能接在二刀流后面。',
@@ -95,7 +90,6 @@ const finalBattle=computed(()=>run.value.records[0])
       <h3 class="withIcon"><Art kind="heart"/>已回到战前 · 生命 {{ run.hp }} / {{ stats.max }}</h3>
       <p v-if="finalBattle.refunded" class="reward withIcon"><Art :kind="items[finalBattle.item].icon"/>已返还 {{ items[finalBattle.item].name }} ×1</p>
       <p v-if="run.storedCharge">保留 {{ run.storedCharge }} 点{{ job.resource }}</p>
-      <p>可以无限次挑战。战前状态相同，结果也相同。试试调整出招顺序，或回地图寻找补给。</p>
     </div>
     <div class="actions stickyActions">
       <button class="btn" @click="open('records',true)">查看战报</button>
@@ -130,12 +124,11 @@ const finalBattle=computed(()=>run.value.records[0])
         </div>
       </div>
       <template v-if="run.job===null">
-        <div class="statGrid">
-          <div v-for="([title,n]) in [['生命',intro.max],['物攻',intro.atk],['法攻',intro.mag],['防御',intro.def],['速度',intro.speed],['格挡',intro.block+'%'],['穿透',intro.pen+'%'],['暴击',intro.crit+'%'],['闪避',intro.dodge+'%']]" :key="title"><small>{{ title }}</small><b>{{ n }}</b></div>
+        <p class="prose">{{ subject.specialty }}</p>
+        <div v-for="k in initialSkills(mentor)" :key="k" class="skillIntro">
+          <Art :kind="skillIcon(mentor,k)"/><b>{{ skills[mentor][k].name }}</b>
+          <span>{{ skills[mentor][k].brief }}</span>
         </div>
-        <p class="prose"><b>{{ subject.passive }} · 1 级</b>　{{ passiveText(mentor,1) }}{{ subject.trait }}</p>
-        <p class="subtle">{{ rhythm }}</p>
-        <div v-for="k in initialSkills(mentor)" :key="k" class="skillIntro"><Art :kind="skillIcon(mentor,k)"/> <b>{{ skills[mentor][k].name }}</b> · {{ k==='E'?'每场一次':'冷却 '+skills[mentor][k].cd+' 次行动' }}<br>{{ skills[mentor][k].info }}</div>
         <label class="nameField" v-if="local">冒险者姓名<input v-model="name" maxlength="12" placeholder="旅人" autocomplete="off"/></label>
         <div class="actions stickyActions">
           <button class="btn" @click="close">再想想</button>
@@ -144,10 +137,6 @@ const finalBattle=computed(()=>run.value.records[0])
       </template>
       <template v-else-if="mentor===run.job">
         <MentorLesson :hint="advice"/>
-        <details class="entry">
-          <summary>{{ subject.passive }} · {{ run.passiveLevel }} 级</summary>
-          <p>{{ subject.trait }}</p>
-        </details>
         <div class="actions"><button class="btn" @click="open('skills',true)">技能编排</button>
           <button class="btn" :disabled="!refundablePoints" @click="respec">免费洗点</button>
         </div>
