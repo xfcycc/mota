@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 772 146">
+  <title>异常侦探见闻录</title>
+  <defs>
+    <g id="title-ink" fill-rule="evenodd" stroke-linejoin="round">
+      <g transform="translate(18 7) skewX(-5) rotate(-4 50 50) scale(1.04 1.09)">
+        <path d="M10 5 63 5 70 0 83 9 78 13 78 28 65 31 65 25 28 25 28 34Q28 38 35 38H76Q84 38 89 21L91 36Q101 41 91 45Q85 48 73 48H29Q15 48 15 39L15 16 29 20H65V11H14Z"/>
+        <path d="M-1 64H27V50L45 52 41 56V64H61V49L80 52 76 56V64H83L92 55 104 70H76V98L61 102V70H41Q39 94 3 101Q25 89 27 70H3Z"/>
+      </g>
+      <g transform="translate(134 12) skewX(-4) rotate(-2 50 50)">
+        <path d="M13 3Q44 6 31 22H44V-2L61 1 57 6V22H65L75 0 91 8 71 22H85L90 16 103 28 95 30 83 41 85 27H15Q13 48 1 40L0 34Q8 30 10 16L15 22H25ZM22 31 35 35H65L72 29 83 37 78 41V56L65 59V54H35V57L22 60ZM35 40V49H65V40Z"/>
+        <path d="M10 59 24 64H44V54H57V64H76L82 58 94 67 90 71V85Q90 94 76 96Q75 89 64 86H77V69H57V99L44 102V69H23V93L10 96Z"/>
+      </g>
+      <g transform="translate(244 9) skewX(-5)">
+        <path d="M21-2 38 5 33 9 24 27 31 30 27 34V98L14 102V43Q6 52-5 58Q11 35 21-2ZM55 0 72 3 68 7V15H81L89 6 101 20H68V33H80L86 27 98 36 93 40V76L80 80V38H48V76L35 80V28L49 33H55Z"/>
+        <path d="M58 43 75 47 71 50Q70 67 65 75Q103 79 102 95Q98 107 87 96Q77 83 63 79Q55 94 27 101Q58 84 58 58Z"/>
+      </g>
+      <g transform="translate(348 8) skewX(-4) scale(1.03 1.04)">
+        <path d="M0 24H14V-1L31 2 27 6V24H29L34 17 42 29H27V46L42 41 27 55V88Q27 99 10 101Q9 92-1 89H14V63L5 68-2 53 14 49V29H3Z"/>
+        <path d="M38 2 43 9H84L90 3 102 15 87 26 85 14H76V28Q76 32 81 32H89L95 21 97 30Q109 40 89 41H75Q64 41 64 32V14H60Q58 39 31 44Q47 32 47 14H43Q42 30 32 23L31 18Q38 12 38 2Z"/>
+        <path d="M33 54H58V41L75 44 71 48V54H84L91 46 102 59H74Q84 77 106 82L94 96Q78 84 71 62V98L58 102V71Q48 87 27 95Q44 78 51 59H36Z"/>
+      </g>
+      <g transform="translate(470 14) skewX(-5) scale(.92 .98)">
+        <path d="M14 2 30 7H72L79 0 93 10 88 15V68L74 72V13H28V69L14 73ZM43 19 62 23 57 28Q57 51 53 63L67 66 63 70V84Q63 88 70 88H84Q90 88 94 66L97 85Q109 93 96 97Q88 100 65 100Q49 100 49 89V70Q38 95-3 102Q37 84 41 53Q43 42 43 19Z"/>
+      </g>
+      <g transform="translate(569 12) skewX(-4) rotate(2 50 50) scale(.93 .99)">
+        <path d="M10-1Q44 3 28 21Q23 22 21 16ZM3 19 20 22 16 27V98L3 102ZM35 6H80L86 0 100 10 95 14V88Q95 100 78 102Q77 94 65 90H82V12H38Z"/>
+        <path d="M19 26H64L71 19 81 31H67V71L81 70 67 76V91L56 94V78L24 86 17 74 29 73V31H22ZM40 31V41H56V31ZM40 46V55H56V46ZM40 60V73L56 72V60Z"/>
+      </g>
+      <g transform="translate(668 7) skewX(-4) rotate(4 50 50) scale(.94 1.07)">
+        <path d="M14 6H65L72-1 86 9 81 14V40H84L91 32 103 45H57V49L65 63Q76 54 80 46L95 57 69 67Q85 80 106 83L92 98Q69 86 57 55V88Q57 100 39 102Q38 94 24 89H44V45H3L-1 40H68V28H20L17 23H68V12H17Z"/>
+        <path d="M8 48Q39 53 32 66Q25 73 20 64ZM0 82 42 65 10 96Z"/>
+      </g>
+    </g>
+    <linearGradient id="ink" x2="0" y2="1">
+      <stop stop-color="#ffdf96"/>
+      <stop offset=".34" stop-color="#fffce9"/>
+      <stop offset=".71" stop-color="#fff3cc"/>
+      <stop offset="1" stop-color="#edb55b"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 3)">
+    <use href="#title-ink" fill="#260e17" stroke="#260e17" stroke-width="5" y="4"/>
+    <use href="#title-ink" fill="#a85624" stroke="#c98540" stroke-width="2" y="2"/>
+    <use href="#title-ink" fill="url(#ink)" stroke="#fff7c8" stroke-width=".8"/>
+  </g>
+  <path d="M7 142Q124 114 354 131T666 130C702 125 740 135 737 116C734 101 694 128 766 137" fill="none" stroke="#db4330" stroke-width="4"/>
+  <path d="M7 141Q124 112 354 129T666 128C706 123 737 132 736 116" fill="none" stroke="#ffbd82"/>
+</svg>
