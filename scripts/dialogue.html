@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第一章对白本</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#292e35;background:#f2eee5;font:16px/1.68 "PingFang SC","Microsoft Yahei",sans-serif}
+header{background:radial-gradient(ellipse at 77% 70%,#4b625d 0,transparent 39%),linear-gradient(116deg,#13233a,#283b52);color:#fff8e1;overflow:hidden;border-bottom:4px solid #cfaa64}
+header>div,main{width:min(96%,990px);margin:auto}
+header>div{position:relative;padding:30px 220px 32px 10px}
+header small{color:#ffd487;letter-spacing:.16em}
+header img{position:absolute;right:2%;top:6px;width:236px;filter:drop-shadow(0 4px 6px #0d163d77)}
+h1,h2,p{margin:0}
+h1{font:700 clamp(26px,4vw,38px)/1.6 "Songti SC",serif;letter-spacing:.06em}
+header p{font-size:14px;color:#e5e9e4}
+.chapter{padding:8px 10px 15px;break-after:avoid}
+.chapter h2{color:#1d574f;font:700 20px/1.5 "Songti SC",serif;margin-bottom:5px}
+.chapter p{color:#66513e;margin-top:4px}
+main{padding:0 10px 60px}
+nav{display:flex;gap:6px;flex-wrap:wrap;padding:17px 0 13px}
+button,input,select{font:inherit;color:inherit;background:#fffcf6;border-radius:6px;border:1px solid #c5bdaa;padding:6px 12px;font-size:14px}
+button,select{cursor:pointer}
+button[aria-pressed=true]{color:white;background:#1d574f;border-color:#1d574f}
+button:hover{border-color:#076965}
+#controls,.cap,footer{display:flex;gap:9px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#controls{padding:4px 0 13px;border-bottom:1px solid #d4cbbb}
+#controls input{flex:1;min-width:150px}
+#summary{font-size:14px;padding:10px 0 15px;color:#305955}
+#summary b{font-variant-numeric:tabular-nums;font-size:18px}
+#casting{font-size:13px;color:#6c4425;display:flex;flex-wrap:wrap;gap:3px 18px;margin-bottom:10px}
+#casting span{white-space:nowrap}
+#casting b{font-weight:600}
+.cue{font-size:11px;color:#796e60;display:block;line-height:1.3;overflow-wrap:anywhere;font-weight:400}
+article{background:#fffcf6;border:1px solid #d8d1c1;padding:15px 24px;margin-bottom:14px;border-radius:10px;break-inside:avoid}
+.cap{padding-bottom:7px;border-bottom:1px solid #e7ded1;margin-bottom:8px}
+h2{font-size:17px;color:#6c4425}.cap small{color:#806b50}
+article p{display:grid;grid-template-columns:125px 1fr;align-items:baseline;padding:5px 0}
+article b{font-size:14px;color:#714424}
+article b small{display:inline-block;font-size:11px;margin-left:8px;color:#9a7458;font-weight:400}
+.self b,.self span{color:#15645a}
+.sui b,.sui span{color:#9c342f}
+.silent,.silent b,.silent b small{color:#706e69}
+.partner,.partner b{color:#8a6036}
+.stage{border-left:3px solid #cd984d;padding:6px 10px;margin:10px 0;color:#795423;background:#f8eed9;font-size:14px}
+i{font-size:11px;font-weight:500;font-style:normal;padding:2px 5px;margin-left:7px;border-radius:4px;color:#627370;background:#efece5;white-space:nowrap}
+footer{font-size:13px;color:#73644d}footer a{color:inherit}
+@media(max-width:640px){
+  header>div{padding:22px 107px 19px 10px}header img{width:128px;top:22px;right:-3%}header small{font-size:12px}
+  header p{font-size:12px}h1{font-size:22px}nav{gap:5px}
+  main{padding:0 5px 40px}article{padding:11px 12px}article p{grid-template-columns:73px 1fr;font-size:15px}
+  article b small{display:block;margin:0}button,select{font-size:13px;padding:6px 8px}
+  .cap h2{font-size:16px}#controls input{flex-basis:97%}
+}
+@media print{nav,#controls,header img{display:none}}
+
+#scope button{font-weight:600}
+#summary{font-size:15px;font-weight:600;line-height:1.85;font-variant-numeric:tabular-nums}
+.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0;color:#504037;font-size:14px}
+.tools label{flex:1}.tools input{width:138px;max-width:100%}
+textarea{width:100%;height:160px}
+#samples{background:#f9f7ef;padding:10px 15px;border:1px solid #dbd3c1;border-radius:9px}
+#samples summary{cursor:pointer;color:#325b52;font-size:14px}
+#tones{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:12px;margin:14px 0;font-size:14px}
+#tones b{color:#754328}
+#players button{margin:5px 5px 0 0}
+#players audio{width:100%}
+#players p,.hint{color:#726757;font-size:13px}
+h2.part{font:700 22px/1.55 "Songti SC",serif;margin:24px 0 12px;color:#164f46}
+article p{grid-template-columns:145px 1fr;padding:9px 0;align-items:start;border-bottom:1px solid #f0ecdf}
+article p:last-child{border:none}
+article b .voice,article .direction,.cue{display:block;margin:0;font-size:12px;font-weight:400;color:#71634e}
+.self .cue,.sui .cue{color:#746c62}
+article .direction{margin-bottom:3px;color:#8b6134}
+article .spoken{font-size:17px}
+article i{display:inline-block;white-space:normal;color:#5e4a35}
+article .fx{background:#e5eeef;color:#39565b}
+article .sample{background:#f4e3c7;color:#7c5319}
+.silent span{color:#797266}
+@media(max-width:640px){article p{grid-template-columns:80px 1fr;gap:5px}article .spoken{font-size:16px}#part{max-width:63vw}#summary{font-size:13px}.tools input{width:99px}article i{margin-left:0;margin-right:4px}.tools button{padding:6px}}
+@media print{#samples,.tools,.hint,footer{display:none}article{break-inside:auto}article p{break-inside:avoid}h2,.cap,.stage{break-after:avoid}body{background:white}header p,header h1,header small{color:#222}}
+</style>
+<header><div><small>异常侦探见闻录　/　第一章配音台本</small><h1></h1><p>即梦 C 版整场对戏　·　主案、四十八堂课和十界奇案</p><img src="data:image/webp;base64,__DUO__" alt=""></div></header>
+<main>
+<nav id="scope" aria-label="录制范围"></nav>
+<div id="controls">
+<select aria-label="角色" id="role"><option value="">所有角色</option></select>
+<select aria-label="篇目" id="part"><option value="">全部场景</option></select>
+<select aria-label="阅读方式" id="mode"><option value="takes">只看录音稿</option><option value="context">对照游戏字幕</option></select>
+<input id="find" type="search" placeholder="搜索台词或编号，如 109-4" aria-label="搜索台词或编号">
+<button id="reset">重置</button>
+</div>
+<div id="summary" role="status"></div>
+<div id="casting"></div>
+<details id="samples"><summary>试听与选角　·　查看声音参考</summary><div id="tones"></div><div id="players"></div></details>
+<div class="tools"><label>预览署名 <input id="signature" maxlength="12" aria-label="预览署名"></label><button id="copy">复制录音正文</button><button id="print">打印</button></div>
+<p class="hint">只念台词正文。灰色行仅供接戏，署名只在字幕出现。角色筛选按画面身份统计，借声另标。复制时排除人名栏、编号和提示。</p>
+<section></section>
+<footer>补录估算参考三次试听的字数与余额变化。分组按剧情计算。<a href="#">回到开头 ↑</a></footer>
+</main>
+<script>
+const {heroineName,names,bookTitle,intros,cast,guards,rate,order,scenes}=__LINES__
+const clips=__CLIPS__
+const $=q=>document.querySelector(q),role=$('#role'),part=$('#part'),mode=$('#mode'),find=$('#find')
+const signature=$('#signature')
+signature.placeholder=heroineName
+const label=r=>names[r]??r
+const map=new Map(scenes.map(s=>[s.id,s]))
+const queue=order.map(id=>map.get(id))
+const scopeButtons=[['first','首期'],['second','第二期'],['core','主案与拜师'],['final','十楼四幕'],['reserve','未录'],['full','全量台本'],['all','剧本对照']]
+let scope='first',plain=''
+function node(tag,txt,parent){const el=document.createElement(tag);el.textContent=txt;parent.appendChild(el);return el}
+$('h1').textContent=bookTitle
+document.title=bookTitle+' · 配音定稿'
+for (const [key,value] of scopeButtons) {
+ const b=node('button',value,$('#scope'))
+ b.dataset.scope=key
+ b.onclick=()=>{if(location.hash==='#'+key)switchScope(key);else location.hash=key}
+}
+for(const [group,list] of [['主要角色',cast],['八位守将',guards]]){
+ const options=node('optgroup','',role)
+ options.label=group
+ for(const r in list)options.appendChild(new Option(label(r),r))
+}
+for(const [r,[v,direction]] of Object.entries(cast)){
+ const line=node('div','',$('#tones'))
+ node('b',label(r)+'　'+v,line)
+ node('p',direction,line)
+}
+node('p','四位新增角色采用 A 批参考。019 和 109-4 沿用已选样片。二、三楼采用同音色的即梦旧录音与一处回忆。',$('#tones')).className='hint'
+const player=node('audio','',$('#players'))
+player.controls=true
+player.hidden=true
+const caption=node('p','',$('#players'))
+const pick=node('div','',$('#players'))
+for(const [id,item] of Object.entries(clips)) {
+ const s=map.get(id)
+ const b=node('button','▷ '+item.name,pick)
+ b.onclick=()=>{
+  const current=item.from+'–'+item.to
+  caption.textContent=s.title+'　·　第 '+current+' 句'
+  player.hidden=false;player.src=item.audio
+  player.play().catch(()=>{})
+ }
+}
+if(!Object.keys(clips).length)$('#samples summary').textContent='选角与表演方向'
+function candidates(){
+ if(scope==='all')return scenes
+ if(scope==='first')return queue.filter(s=>s.phase===1)
+ if(scope==='second')return queue.filter(s=>s.phase===3)
+ if(scope==='core')return queue.filter(s=>s.priority==='主案与拜师')
+ if(scope==='reserve')return queue.filter(s=>s.phase===2)
+ if(scope==='final')return queue.filter(s=>s.id==='109'||s.id.startsWith('109-'))
+ return queue
+}
+function switchScope(next){
+ scope=scopeButtons.some(([k])=>k===next)?next:'first'
+ for(const b of $('#scope').children)b.setAttribute('aria-pressed',String(b.dataset.scope===scope))
+ role.value='';find.value='';mode.value=scope==='all'?'context':'takes'
+ part.replaceChildren(new Option('全部场景',''))
+ for(const group of new Set(candidates().map(s=>scope==='all'?s.group:s.part)))part.add(new Option(group,group))
+ render()
+}
+function render(){
+ const context=mode.value==='context',q=find.value.trim(),frag=document.createDocumentFragment()
+ const groups=new Set(),shown=new Set(),takes=[]
+ let chars=0,count=0,parts=0,previous
+ const selected=l=>l.member&&(!role.value||l.member===role.value)
+ const alias=signature.value.trim()||heroineName
+ const fill=txt=>txt.replaceAll('{姓名}',()=>alias)
+ for(const s of candidates()){
+  const heading=scope==='all'?s.group:s.part
+  if(part.value&&part.value!==heading)continue
+  const intro=intros[s.chapter]
+  if(q&&![s.title,s.id,s.route,heading,...s.lines.flatMap(l=>[l.id,fill(l.words),l.take,label(l.speaker),l.voice,l.fx,l.pronunciation,l.acting,l.block])].some(t=>t?.includes(q)))continue
+  const lines=s.lines.filter(selected)
+  if(!lines.length&&!(scope==='all'&&context&&!role.value))continue
+  const n=lines.reduce((sum,l)=>sum+l.size,0)
+  parts++;chars+=n;count+=lines.length
+  if(previous!==heading){
+    previous=heading
+    node('h2',heading,frag).className='part'
+  }
+  if(context&&intro&&!shown.has(s.chapter)){
+    const chapter=node('div','',frag);chapter.className='chapter'
+    node('b',intro.title,chapter)
+    for(const p of intro.paragraphs)node('p',fill(p),chapter)
+    shown.add(s.chapter)
+  }
+  const box=node('article','',frag),bar=node('div','',box)
+  bar.className='cap'
+  node('h2',s.title+(s.route?'　·　'+s.route:''),bar)
+  node('small',n?(s.phase===1?'首期':s.phase===3?'第二期':'未录')+' · '+lines.length+' 句 · '+n+' 字':'仅文字',bar)
+  if(s.direction)node('div',s.direction,box).className='stage'
+  if(s.sessionNote)node('div',s.sessionNote,box).className='hint'
+  for(const l of s.lines){
+   const record=selected(l)
+   if(!context&&!record)continue
+   if(record){
+    if(!groups.has(l.block))takes.push('')
+    groups.add(l.block);takes.push(l.take)
+   }
+   const p=node('p','',box)
+   p.className=!record?'silent':l.member==='你'?'self':l.member==='小穗'?'sui':''
+   const b=node('b',l.speaker==='你'?alias:label(l.speaker),p)
+   node('span',l.id,b).className='cue'
+   if(record)node('small',l.voice,b).className='voice'
+   const body=node('span','',p)
+   if(record)node('small',l.acting,body).className='direction'
+   node('span',context?fill(l.words):l.take,body).className='spoken'
+   if(l.evidence)node('i','画面　'+l.evidence,body)
+   if(record&&l.take!==l.words)node('i',context?'录音　'+l.take:'字幕　'+fill(l.words),body)
+   if(record&&l.pronunciation)node('i',l.pronunciation,body)
+   if(record&&l.fx)node('i',l.fx,body).className='fx'
+   if(record&&l.sample)node('i','已有试听 · '+l.sample,body).className='sample'
+  }
+ }
+ $('section').replaceChildren(frag)
+ plain=takes.join('\n').trim()
+ $('#copy').disabled=!plain
+ $('#casting').textContent=role.value?(cast[role.value]?.join('　')??'守将按出场身份统计。教官接管的台词沿用莱因哈特声线。'):''
+ const status=scope==='reserve'?'补录估算约 '+Math.round(chars*rate)+' 积分':scope==='all'||scope==='full'?'含补录计划':scope==='second'?'第二期已配音':'首期已配音'
+ $('#summary').textContent=parts?groups.size+' 组　'+count+' 句　'+chars.toLocaleString('zh-CN')+' 字　·　'+status:'没有匹配的场次，试试其他筛选条件。'
+}
+$('#copy').onclick=async()=>{
+ const b=$('#copy')
+ try{await navigator.clipboard.writeText(plain);b.textContent='已复制'}
+ catch{
+   const text=node('textarea',plain,b.parentElement)
+   text.value=plain;text.focus();text.select()
+   text.onblur=()=>text.remove();b.textContent='请手动复制'
+ }
+ setTimeout(()=>b.textContent='复制录音正文',1800)
+}
+$('#print').onclick=()=>window.print()
+$('#reset').onclick=()=>{signature.value='';switchScope(scope)}
+find.oninput=signature.oninput=role.onchange=part.onchange=mode.onchange=render
+window.addEventListener('hashchange',()=>{switchScope(location.hash.slice(1));window.scrollTo(0,0)})
+switchScope(location.hash.slice(1))
+</script>
+</html>

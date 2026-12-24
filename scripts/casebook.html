@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>__TITLE__ · 魔王城异常事件簿</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#fcf8ed;--margin:#ede7d9;--ink:#332e27;--quiet:#746454;--red:#963d32;--blue:#176560;--line:#dbccb6;--inset:#f3ebd9;--face:"Songti SC","Noto Serif CJK SC","Source Han Serif SC",SimSun,serif;--sans:"PingFang SC","Microsoft YaHei",sans-serif;--size:18px;--bar:52px;scroll-padding-top:calc(var(--bar) + 14px)}
+:root.dark{--paper:#1a232b;--margin:#141b22;--ink:#eee7d9;--quiet:#b6b2a7;--red:#f49b88;--blue:#8bd5c6;--line:#3f4c52;--inset:#222f37;color-scheme:dark}
+body{margin:0;background:var(--margin);color:var(--ink);font:var(--size)/1.93 var(--face);text-rendering:optimizeLegibility}
+a,button{font:inherit;color:inherit;text-decoration:none;cursor:pointer;touch-action:manipulation}
+button{background:none;border:0;padding:0 9px;min-height:38px}
+button[aria-pressed=true],a:hover,button:hover,button:focus-visible{color:var(--red)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+button:disabled{opacity:.4}
+button,a,em,i,small,nav,.tools,.cover p,header,h3,.summary,aside b,blockquote b,.line b,footer{font-family:var(--sans);font-style:normal}
+nav,.tools,.cover p,.summary,footer{font-size:14px}
+p,h1,h2,h3,blockquote{margin:0}
+.bar{height:var(--bar);position:sticky;top:0;z-index:3;background:var(--paper);border-bottom:1px solid var(--line)}
+.tools{max-width:1060px;margin:auto;height:100%;display:flex;align-items:center;padding:0 12px;gap:4px}
+#menu{display:none}
+#place{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;padding:0 6px;font-weight:600}
+#ratio{color:var(--quiet);font-size:12px;font-variant-numeric:tabular-nums}
+#progress{position:absolute;bottom:-1px;height:2px;width:100%;background:var(--red);transform:scaleX(0);transform-origin:left}
+.book{display:grid;grid-template-columns:211px minmax(0,800px);gap:24px;max-width:1060px;margin:22px auto;padding:0 12px;align-items:start}
+nav{position:sticky;top:calc(var(--bar) + 16px);max-height:calc(100dvh - var(--bar) - 36px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:0 8px 32px 0}
+nav a,nav b{display:block;border-left:2px solid transparent;padding:6px 10px;line-height:1.6}
+nav b{font-size:12px;color:var(--quiet);letter-spacing:.2em;padding-top:15px}
+nav a[aria-current]{background:var(--paper);border-color:var(--red);color:var(--red);font-weight:700}
+main{min-width:0;background:var(--paper);box-shadow:0 6px 30px #3729180b}
+.cover{position:relative;isolation:isolate;padding:57px 7% 42px;overflow:hidden;color:#fff2d2;background:radial-gradient(circle at 74% 48%,#3e5e67,#172939 56%,#111e2b);border-bottom:4px solid #9f4938}
+.cover:before{content:"";position:absolute;inset:12px;border:1px solid #d5b76a4a;pointer-events:none}
+.cover img{position:absolute;z-index:-1;height:107%;object-fit:contain;object-position:bottom right;width:45%;bottom:-6%;right:0;filter:drop-shadow(1px 6px 16px #0d162984)}
+.cover .series{font-weight:600;letter-spacing:.18em;color:#f0d092}
+.cover .tag{display:inline-block;line-height:1.8;font-size:11px;letter-spacing:.12em;border:1px solid #d8bc78;margin-right:10px;padding:0 6px}
+h1{font:700 clamp(28px,3.7vw,47px)/1.38 var(--face);margin:18px 0 16px;letter-spacing:.06em;text-shadow:0 1px 15px #142638;width:58%;text-wrap:balance}
+.cover .stats{color:#eadfc8;font-size:13px}
+.cover a{display:inline-block;margin:26px 10px 0 0;padding:8px 14px;background:#f1d497;color:#2e2921;font-size:14px;font-weight:650;border-radius:3px}
+.cover a:hover{background:#ffebc3}
+.cover a[hidden]{display:none}
+#resume{border:1px solid #e5cd93;background:#1f3545;color:#ffe7af}
+.foreword{padding:27px 8%;font:14px/1.8 var(--sans);color:var(--quiet)}
+section{padding-bottom:32px}
+header{position:relative;isolation:isolate;background:var(--inset);padding:26px 8%;border-block:1px solid var(--line)}
+header.land{background:#192c37;color:#fff2d7;padding-top:95px;padding-bottom:24px;border:none}
+header img,header.land:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+header.land:after{content:"";background:linear-gradient(0deg,#15212ef2,transparent),linear-gradient(90deg,#101a2c70,transparent);z-index:-1}
+header small{letter-spacing:.35em;font-size:13px;font-weight:600}
+h2{font:700 1.55em/1.5 var(--face);letter-spacing:.05em}
+article,.summary{margin:0 8%}
+.summary{padding:17px 0 0;color:var(--quiet)}
+article{padding:26px 0;break-inside:avoid}
+article+article{border-top:1px solid var(--line)}
+article p{margin-top:.62em;text-wrap:pretty}
+h3{font-size:1em;line-height:1.55;letter-spacing:.04em;margin-bottom:15px}
+h3 i{font-size:.75em;letter-spacing:.05em;color:var(--red);margin-right:1em;font-weight:600;font-variant-numeric:tabular-nums}
+h3 small{font-size:12px;color:var(--quiet);font-weight:400;margin-left:13px;white-space:nowrap}
+aside{margin:0 0 1.55em;padding:0 0 1em;border-bottom:1px dashed var(--line)}
+aside b{font-size:.78em;color:var(--quiet)}
+aside p{margin-top:.3em}
+blockquote{background:var(--inset);border-left:3px solid #b88951;color:var(--quiet);font-size:.88em;line-height:1.8;padding:10px 14px;margin:0 0 1.15em}
+blockquote b{font-size:.86em;color:var(--red);letter-spacing:.1em;margin-right:1em}
+.line{display:grid;grid-template-columns:6em minmax(0,1fr);gap:.8em;align-items:baseline}
+.line b{font-size:.86em;line-height:1.6;color:var(--quiet);overflow-wrap:anywhere}
+.line.self b{color:var(--blue)}
+.line.girl b{color:var(--red)}
+.line em{display:none;font-size:.84em;font-weight:400}
+.withCue em{display:block}
+.caseOnly .optional{display:none}
+#route{white-space:nowrap}
+@media(max-width:480px){#ratio{display:none}}
+#dossier article{padding:18px;border:1px dashed var(--quiet);background:var(--inset);margin-top:18px}
+footer{text-align:center;border-top:1px solid var(--line);margin:0 8%;padding:28px 0 60px;color:var(--quiet)}
+#veil{display:none}
+@media(max-width:900px){
+  .book{display:block;max-width:800px;padding:0;margin:0 auto}
+  #menu{display:block}
+  nav{display:none;position:fixed;inset:var(--bar) auto 0 0;z-index:6;width:min(79vw,290px);max-height:none;padding:14px 12px 50px;background:var(--margin);box-shadow:12px 0 25px #0002}
+  nav a{padding:9px 13px}
+  .expanded nav,.expanded #veil{display:block}
+  .expanded #veil{position:fixed;inset:var(--bar) 0 0;z-index:5;background:#101a294d}
+  h1{font-size:clamp(27px,5.8vw,46px)}
+}
+@media(max-width:555px){
+  :root{--bar:48px;--size:17px}
+  .tools{padding:0 6px;gap:0;font-size:13px}
+  button{padding:0 6px}
+  #place{font-size:12px;padding:0 3px}
+  #ratio{font-size:11px;margin-right:3px}
+  .cover{padding:35px 22px 30px}
+  .cover:before{inset:7px}
+  h1{margin:13px 0 10px;max-width:7em}
+  .cover .series,.cover .stats{font-size:11px}
+  .cover img{width:48%;height:88%;bottom:0}
+  .cover a{font-size:13px;margin:18px 4px 0 0;padding:6px 10px}
+  .foreword{padding:19px 5%;font-size:13px}
+  article,.summary{margin:0 5%}
+  article{padding:18px 0}
+  header{padding:18px 5%}
+  header.land{padding:66px 5% 16px}
+  h2{font-size:1.26em}
+  h3{font-size:.92em}
+  .line{grid-template-columns:4.3em minmax(0,1fr);gap:.6em;line-height:1.82}
+  .line b{font-size:.8em}
+  section{padding-bottom:18px}
+}
+@media print{
+  .bar,nav,#veil,.cover a,footer{display:none}
+  .book{display:block;margin:0;padding:0}
+  main{box-shadow:none}section{break-before:page}
+  article{padding:10px 0}aside,blockquote{break-inside:avoid}
+  body,.book,main{font-size:12pt;background:white;color:black}
+  .cover,header.land{color:black;background:white;padding:28px}
+  .cover .series,.cover .stats{color:#654432}
+  header img,header:after{display:none}
+}
+</style>
+<div class="bar">
+  <div class="tools">
+    <button id="menu" aria-controls="toc" aria-expanded="false">目录</button>
+    <a id="place" href="#cover">魔王城异常事件簿</a>
+    <span id="ratio"></span>
+    <button id="route" aria-pressed="false" title="隐藏正篇中的可选段落，连读必经情节">只看主案</button>
+    <button id="cue" aria-pressed="false">表情</button>
+    <button id="less" aria-label="缩小字号">A−</button><button id="more" aria-label="放大字号">A+</button>
+    <button id="theme">夜读</button>
+  </div>
+  <div id="progress"></div>
+</div>
+<div class="book">
+  <div id="veil"></div>
+  <nav id="toc" aria-label="卷内目录"><a href="#cover">封面</a>__INDEX__</nav>
+  <main>
+    <div class="cover" id="cover">
+      <img src="data:image/webp;base64,__COVER__" alt="__HEROINE__与小穗">
+      <p class="series"><span class="tag">卷一</span>魔王城异常事件簿</p>
+      <h1>__TITLE__</h1>
+      <p class="stats">正篇及彩蛋 __COUNT__ 节　·　全卷 __LINES__ 句</p>
+      <a id="start" href="#f1">从头读起 ↓</a><a hidden id="resume">接着读</a>
+    </div>
+    <p class="foreword">按段号收录全部对白。点「只看主案」可略过正篇的可选片段。决战之后还有卷末彩蛋、四位导师的不同路线、街巷闲谈与风物志。</p>
+    __PAGES__
+    <footer>魔王城异常事件簿　·　第一卷 完　　<a href="#cover">回到封面 ↑</a></footer>
+  </main>
+</div>
+<script>
+const $=id=>document.getElementById(id),root=document.documentElement
+const toc=$('toc'),links=Array.from(toc.querySelectorAll('a'))
+const sections=links.map(link=>$(link.hash.slice(1)))
+const key='ember-casebook:'+document.title
+let stored={}
+try {stored=JSON.parse(localStorage.getItem(key)||'{}')}catch{}
+const save=()=>{try{localStorage.setItem(key,JSON.stringify(stored))}catch{}}
+const marker=$(stored.last)
+if(marker){
+  $('resume').hidden=false
+  $('resume').href='#'+marker.id
+  $('resume').title=marker.querySelector('h3,h2')?.textContent||''
+}
+function options(){
+  if(stored.size) root.style.setProperty('--size',stored.size+'px')
+  root.classList.toggle('dark',!!stored.dark)
+  root.classList.toggle('withCue',!!stored.cue)
+  root.classList.toggle('caseOnly',!!stored.route)
+  $('route').setAttribute('aria-pressed',String(!!stored.route))
+  $('route').textContent=stored.route?'展开选段':'只看主案'
+  $('cue').setAttribute('aria-pressed',String(!!stored.cue))
+  $('theme').textContent=stored.dark?'日间':'夜读'
+  $('less').disabled=stored.size<=15
+  $('more').disabled=stored.size>=25
+}
+options()
+function nearest(){
+  return document.elementFromPoint(innerWidth/2,Math.min(110,innerHeight/2))?.closest('article[id],section')
+}
+function adjust(action){
+  let here=nearest()
+  if (here?.classList.contains('optional')) here=here.closest('section')
+  const top=here?.getBoundingClientRect().top
+  action()
+  options()
+  if(here) scrollBy(0,here.getBoundingClientRect().top-top)
+  save()
+}
+for(const [button,step] of [['less',-1],['more',1]]){
+  $(button).onclick=()=>adjust(()=>stored.size=parseInt(getComputedStyle(document.body).fontSize)+step)
+}
+$('route').onclick=()=>adjust(()=>stored.route=!stored.route)
+$('cue').onclick=()=>adjust(()=>stored.cue=!stored.cue)
+$('theme').onclick=()=>adjust(()=>stored.dark=!stored.dark)
+function menu(open){
+  document.body.classList.toggle('expanded',open)
+  $('menu').setAttribute('aria-expanded',String(open))
+  if(open){
+    const active=toc.querySelector('[aria-current]')
+    active?.focus({preventScroll:true})
+    if(active)toc.scrollTop=active.offsetTop-toc.clientHeight/2
+  }
+}
+$('menu').onclick=()=>menu(!document.body.classList.contains('expanded'))
+$('veil').onclick=()=>menu(false)
+toc.onclick=e=>{if(e.target.closest('a'))menu(false)}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)})
+let current=-1,timer,frame
+function update(){
+  const ratio=Math.max(0,Math.min(1,scrollY/(document.documentElement.scrollHeight-innerHeight)))
+  $('progress').style.transform='scaleX('+ratio+')'
+  $('ratio').textContent=Math.round(ratio*100)+'%'
+  let i=sections.length-1
+  while(i>0&&sections[i].getBoundingClientRect().top>100)i--
+  if(i!==current){
+    links[current]?.removeAttribute('aria-current')
+    links[i].setAttribute('aria-current','location')
+    $('place').textContent=i?links[i].textContent:'魔王城异常事件簿'
+    toc.scrollTop=links[i].offsetTop-toc.clientHeight/2
+    current=i
+  }
+  clearTimeout(timer)
+  timer=setTimeout(()=>{
+    if(!i)return
+    stored.last=nearest()?.id||sections[i].id
+    save()
+  },250)
+}
+for(const event of ['scroll','resize','load'])window.addEventListener(event,()=>{
+  cancelAnimationFrame(frame)
+  frame=requestAnimationFrame(update)
+},{passive:true})
+update()
+</script>
+</html>

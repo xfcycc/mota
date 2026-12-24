@@ -5,14 +5,17 @@ import { fileURLToPath } from 'node:url'
 /** 使用同一个章节入口，内嵌脚本、样式及游戏图集。离线版不加载旧原型。 */
 const root = fileURLToPath(new URL('../', import.meta.url))
 process.chdir(root)
-const camp = process.argv.includes('--camp')
-const battle = process.argv.includes('--battle')
+const throne = process.argv.includes('--throne')
+const theater = process.argv.includes('--casefilm')
+const camp = throne || process.argv.includes('--camp')
+const battle = theater || process.argv.includes('--battle')
 const input = battle ? 'src/battle/entry.ts' : 'src/chapter/entry.ts'
 const bundle = await build({
-  mode: camp ? 'camp' : 'production',
+  mode: theater ? 'casefilm' : camp ? 'camp' : 'production',
+  define: throne ? {'import.meta.env.VITE_THRONE':JSON.stringify('1')} : undefined,
   build: {
     write: false,
-    assetsInlineLimit: (file,content) => file.endsWith('.mp3') || content.length < 2 * 1024 * 1024,
+    assetsInlineLimit: (file,content) => file.endsWith('.mp3') || file.includes('/art/guests/') || file.endsWith('/maps/f1.webp') || content.length < 2 * 1024 * 1024,
     cssCodeSplit: false,
     rollupOptions: {
       input,
@@ -31,7 +34,7 @@ const html = (await readFile(battle ? 'battle.html' : 'index.html', 'utf8'))
   .replace('</head>', () => '<style>' + style + '</style></head>')
   .replace('<script type="module" src="/' + (battle ? input : 'src/main.ts') + '"></script>', () => '<script>' + script + '</script>')
 
-const file = battle ? 'preview/ember-battle.html' : camp ? 'preview/ember-camp.html' : 'output/ember-kingdom.html'
+const file = theater ? 'preview/ember-casefilm.html' : throne ? 'preview/ember-throne.html' : battle ? 'preview/ember-battle.html' : camp ? 'preview/ember-camp.html' : 'output/ember-kingdom.html'
 await mkdir(camp || battle ? 'preview' : 'output', { recursive: true })
 await writeFile(file, html)
 console.log('已生成 ' + file)

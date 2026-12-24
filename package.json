@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dialogue": "node scripts/dialogue.mjs",
     "preview": "vite preview",
     "build": "vue-tsc --noEmit && vite build",
     "portable": "vue-tsc --noEmit && node scripts/portable.mjs"
