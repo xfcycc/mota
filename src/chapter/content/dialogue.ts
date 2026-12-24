@@ -3,15 +3,18 @@ import residents from '../../../docs/ember-kingdom/dialogue/chats.md?raw'
 import locations from '../../../docs/ember-kingdom/dialogue/places.md?raw'
 import lessons from '../../../docs/ember-kingdom/dialogue/mentors.md?raw'
 import meetings from '../../../docs/ember-kingdom/dialogue/meetings.md?raw'
-import { has, taken, type Run } from '../model'
-import { chiefs, scenes, sites, siteKey } from './tower'
+import knots from '../../../docs/ember-kingdom/dialogue/knots.md?raw'
+import cases from '../../../docs/ember-kingdom/dialogue/cases.md?raw'
+import electives from '../../../docs/ember-kingdom/dialogue/electives.md?raw'
+import { awaitingLetter, has, taken, type Run } from '../model'
+import { chiefs, scenes, siteKey } from './tower'
 import { jobs } from './jobs'
 import { preferences } from './outings'
 
 export interface Exchange {
   title: string
   cue?:string
-  lines: { speaker:string; words:string; icon?:string; mood?:string }[]
+  lines: { speaker:string; words:string; evidence?:string; icon?:string; mood?:string; textOnly?:boolean }[]
 }
 
 /** 原稿的二级标题标明场景或人物，三级标题下每项是一句对白。 */
@@ -23,8 +26,10 @@ function readPages(source:string) {
     const exchanges:Exchange[]=sections.map(section=>{
       const [title,...lines]=section.trim().split(/\n+- /)
       return { title, lines:lines.map(line=>{
-        const split=line.indexOf('　')
-        return {speaker:line.slice(0,split),words:line.slice(split+1)}
+        // 引文是该句同时出示的物证，不属于演员朗读的字幕。
+        const [speech,evidence]=line.split(/\n+> /)
+        const split=speech.indexOf('　')
+        return {speaker:speech.slice(0,split),words:speech.slice(split+1),evidence}
       }) }
     })
     return [key,{ key, title, paragraphs, exchanges }] as const
@@ -58,8 +63,9 @@ const cues:Record<string,string>={
   f9:'092 093', witness:'094 095', shields:'096', echo:'097', 'f9.O':'098 099 100',
   'f9.before':'101', 'f9.after':'101-2',
   f10:'102', 'f10.L':'103', 'f10.I':'104', lock:'105', 'f10.T':'106', 'f10.O':'107',
-  'f10.R':'108', 'f10.before':'109', throne:'110 111 112 113 114 115 116 117',
-  encore:'118', window:'119', 'f10.U':'120',
+  'f10.R':'108', 'f10.before':'109', 'case.shatter':'109-2', 'case.decree':'109-3', 'case.kneel':'109-4',
+  throne:'110 111 112 113 114 115 116 117',
+  encore:'118', window:'119', 'f10.U':'120', 'case.box':'121',
 }
 const byId=new Map(Object.values(mainStory).flatMap(page=>page.exchanges.map(exchange=>
   [exchange.title.split('　')[0],{page,exchange}] as const)))
@@ -71,13 +77,14 @@ const notes={
     title:j+'　'+jobs[j].title+' · '+jobs[j].mentor,
     lines:[
       {speaker:'你',words:option.wish+'。'},
-      {speaker:'贝蒂',words:'去找'+jobs[j].title+'导师'+jobs[j].mentor+'吧！'+option.betty},
+      {speaker:'贝蒂',words:'那就找'+jobs[j].mentor+'吧。'+option.betty},
       {speaker:'贝蒂',words:option.look+'。认准啦！'},
     ],
   })),
 }
-// 每位导师各有相遇和授课两页。只收录本局实际遇见的分支。
-for (const page of Object.values({...readPages(lessons),...readPages(meetings),notes})) {
+const mentorPages=readPages(meetings)
+// 只收录本局实际遇见的相遇、授课、同行故事和便笺。
+for (const page of Object.values({...readPages(lessons),...mentorPages,...readPages(knots),...readPages(cases),...readPages(electives),notes})) {
   for (const exchange of page.exchanges) {
     const [item,title]=exchange.title.split('　')
     const id=page.key+'.'+item
@@ -87,32 +94,69 @@ for (const page of Object.values({...readPages(lessons),...readPages(meetings),n
   }
 }
 
-/** 不依赖每一步的行走方向。只在走近地标时听到现场的谈话，绕路也不会被拉过去。 */
-const landmarks:Record<string,[string,string,number][]>={
-  f1:[['grill','C',2]],
-  f2:[['camp','4',1]],
-  f3:[['lamps','p',2],['lamps','q',2],['knock','O',3]],
-  f4:[['shaft','E',3]],
-  f5:[['west','Y',2],['east','B',2],['banner','F',2]],
-  f6:[['letterbox','h',3]],
-  f7:[['dogs','d',2],['dogs','e',2],['fire','F',2]],
-  f8:[['sword','S',3],['mirror','W',3]],
-  f9:[['shields','W',2],['echo','H',2],['witness','O',3]],
-  f10:[['lock','R',1]],
+// 保留旧事件编号。玩家点击人物或调查点才听到开场，其他段落由玩家选听。
+const introductions:Record<string,string>={
+  'f2.N':'f2','f3.O':'f3','f4.M':'f4','f5.H':'f5','f6.O':'f6',
+  'f7.I':'f7','f8.O':'f8','f9.O':'f9','f10.L':'f10',
 }
-export function passingStory(g:Run) {
-  const width=scenes[g.scene].width
-  for (const [event,code,range] of landmarks[g.scene]??[]) {
-    if (g.storyLog.includes(event)) continue
-    if (event==='grill' && !has(g,'letter')) continue
-    if (event==='lock' && taken(g,'f10.R')) continue
-    if (event==='fire' && taken(g,'f7.F')) continue
-    const pos=sites[g.scene+'.'+code].pos
-    const distance=Math.abs(g.pos%width-pos%width)+Math.abs(Math.floor(g.pos/width)-Math.floor(pos/width))
-    if (distance<=range) return event
-  }
+const topics:Record<string,string[]>={
+  'f1.A':['grill'], 'bake.A':['bakery'], 'f1.b':['f5.p'],
+  'f2.N':['f2.K','camp','f2.N'],
+  'f3.O':['lamps','f3.Y','knock','f3.O'],
+  'f4.M':['f4.w','shaft'], 'f4.w':['f4.w'],
+  'f5.H':['f5.H','west','east','banner'],
+  'f6.O':['f6.C','f6.O','f6.B','letterbox'],
+  'f7.I':['dogs','fire','f7.I','freight'],
+  'f8.O':['f8.C','sword','f8.O','mirror'],
+  'f9.O':['witness','shields','echo','f9.O'],
+  'f10.L':['f10.L'], 'f10.I':['lock'], 'f10.O':['f10.R'],
+}
+/** 只列出当前可问的标题，选中后才记录到剧情回顾。 */
+export function storyTopics(g:Run,key:string) {
+  return (topics[key]??[]).filter(event=>{
+    if (g.storyLog.includes(event)) return false
+    switch(event) {
+      case 'grill': return has(g,'letter')
+      case 'bakery': return has(g,'writ')
+      case 'f4.w': return !!g.flags['f4.w']
+      case 'f5.p': return taken(g,event) && !g.victory
+      case 'f2.K': case 'f3.Y': case 'f6.C': case 'f6.B': case 'f8.C': return taken(g,event)
+      case 'f10.R': return !g.victory && taken(g,event)
+      case 'f2.N': case 'shaft': return !g.flags.power
+      case 'freight': return !!g.flags.power
+      case 'fire': return !taken(g,'f7.F')
+      case 'sword': return !taken(g,'f8.S')
+      case 'lock': return !g.victory && !taken(g,'f10.R') && !has(g,'red') && !taken(g,'f4.R')
+      case 'f10.L': return !g.victory
+      default: return true
+    }
+  }).map(event=>({event,label:eventDialogue(event)[0].title.split('　')[1]}))
 }
 
+// 台本单独编排柜台问题和拜师确认，导出普通事件时不要把这六场再收一次。
+export const storyEvents=Object.keys(cues)
+function registerChoice(cue:string,page:typeof mainStory[string],part:Exchange) {
+  const exchange={...part,cue}
+  cues[cue]=cue
+  byId.set(cue,{page,exchange})
+  return exchange
+}
+export const deskPrompts=[
+  '四位客人都肯教。按你说的，只教手上的真本事。想蹭哪堂课？',
+  '又换？成。等我把上一张便笺翻过来。纸贵。',
+].map((words,i)=>registerChoice('desk.'+i,notes,{
+  title:i?'改主意':'挑老师',
+  lines:[{speaker:'贝蒂',words,icon:'clerk',mood:'笑'}],
+}))
+// 现场先问再确认，案卷与配音仍使用同一组原句。
+export const apprenticeship=jobs.map((job,j)=>registerChoice('accept.'+j,mentorPages['meet'+j],{
+  title:job.mentor+' · 拜师',
+  lines:[
+    {speaker:job.mentor,words:job.invitation,mood:'肃'},
+    {speaker:'你',words:job.answer},
+    {speaker:job.mentor,words:job.gift},
+  ],
+}))
 export function eventDialogue(event:string) {
   return cues[event].split(' ').map(id=>({...byId.get(id)!.exchange,cue:id}))
 }
@@ -125,23 +169,24 @@ export function recordStory(g:Run,event:string) {
   return eventDialogue(event)
 }
 
-/** 初次见面按当前进度接话，避免碰过铜冠又开口借、通了电还等修货梯。 */
+/** 校勘现场、隔离教材后，早先的目击证词不再作为实时事件触发。 */
 export function meetStory(g:Run,key:string) {
   if (key==='hall.L' && g.job===null) return recordStory(g,'mentor')
-  if (g.victory && (key==='f1.a' || key==='f1.b')) return []
+  if (awaitingLetter(g) && (key==='hall.L' || key==='f1.A')) return []
+  if (g.victory && (key==='f1.a' || key==='f1.b')) return recordStory(g,'encore')
+  if (g.victory && ['f10.T','f10.O','f9.O','f8.O','f6.O'].includes(key)) return []
   if (key==='f1.A' && g.job===null) return []
   if (key==='f1.A' && has(g,'writ')) return recordStory(g,'f1.S')
   if (key==='f2.N' && g.flags.power) return []
   if (key==='f10.L' && g.victory) return recordStory(g,'window')
   if (key==='f10.I' && g.victory) return []
-  return recordStory(g,key)
+  return recordStory(g,introductions[key]??key)
 }
 
 /** 旧版没有逐段记录，只恢复有地点、调查、战果或剧情进度作证的事件。 */
 export function restoreStory(g:Run) {
   g.storyLog=[]
   for (const scene of g.visited) {
-    recordStory(g,scene)
     if (scene==='hall' && g.job!==null) {
       recordStory(g,'mentor')
       recordStory(g,'letter')
@@ -164,14 +209,29 @@ export function restoreStory(g:Run) {
   }
 }
 
+/** 旧档仅按已收的便笺和正式选定的职业补回，独立试玩的预设职业没有选课记录。 */
+function journalEvents(g:Run) {
+  const log=[...new Set(g.storyLog)]
+  const slips=log.filter(key=>key.startsWith('betty.'))
+  deskPrompts.forEach(({cue},i)=>{
+    if (slips[i] && !log.includes(cue)) log.splice(log.indexOf(slips[i]),0,cue)
+  })
+  if (g.job!==null && g.preference!==null) {
+    const {cue}=apprenticeship[g.job]
+    const letter=log.indexOf('letter')
+    if (!log.includes(cue)) log.splice(letter<0?log.length:letter,0,cue)
+  }
+  return log
+}
+
 /** 按发生顺序归入对应章节，回访旧层时默认定位到最近发生的一节。 */
 export function storyPages(g:Run) {
   const pages=new Map<string,typeof mainStory[string]>()
-  for (const event of g.storyLog) {
+  for (const event of journalEvents(g)) {
     for (const id of cues[event].split(' ')) {
       const {page,exchange}=byId.get(id)!
       const part=pages.get(page.key)??{...page,exchanges:[]}
-      part.exchanges.push(exchange)
+      part.exchanges.push({...exchange,cue:id})
       pages.delete(page.key)
       pages.set(page.key,part)
     }

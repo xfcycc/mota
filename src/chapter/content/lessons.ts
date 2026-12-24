@@ -1,16 +1,17 @@
-import { give, has, type Job, type Run } from '../model'
-import { jobs, skills } from './jobs'
+import { give, has, type ExtraSkill, type Job, type Run } from '../model'
+import { extraKeys, jobs, skills } from './jobs'
 import { eventDialogue } from './dialogue'
 import { whereabouts } from './outings'
 
-type Material='token'|'manualC'|'trace'|'manualD'|'relic'|'manualY'
-type Technique='C'|'D'|'Y'
+type Material='token'|'manualC'|'trace'|'manualD'|'relic'|'manualY'|`case${ExtraSkill}`
+type Technique='C'|'D'|'Y'|ExtraSkill
 const investigations=['f3.T','f4.M','f5.H','f3.T']
 
 /** 一个职业一套教材。用同一份资料生成地图拾取、背包说明和导师授课内容。 */
 export const courses=jobs.map((job,j)=>{
   function lesson(id:Material,site:string,source:string,skill?:Technique) {
-    const event='mentor'+j+'.'+id
+    const elective=id.startsWith('case')
+    const event=(elective?'elective':'mentor')+j+'.'+id
     const dialogue=eventDialogue(event)[0]
     const name=dialogue.title
     const reward=skill?'习得「'+skills[j][skill].name+'」':'技能点 +1'
@@ -24,9 +25,23 @@ export const courses=jobs.map((job,j)=>{
     lesson('manualD','f6.S','6F 运货站','D'),
     lesson('relic','f7.J','7F 四格旧物柜'),
     lesson('manualY','f9.S','9F 决战遗址','Y'),
+    ...extraKeys.map(k=>lesson(`case${k}`,'','十界奇案',k)),
   ]
 })
 export type Lesson=typeof courses[number][number]
+
+/** 两种途径共用同一本教材。未取得时只提示已经有机会发现的地方。 */
+export function lessonSource(g:Run,item:Lesson) {
+  if (item.id.startsWith('case')) {
+    const source=g.storyLog.find(id=>id.endsWith('.end') && g.flags[id+'.'+item.id])
+    return source?'十界奇案 · '+eventDialogue(source)[0].title:item.source
+  }
+  const spot=item.id==='manualC'?'南街补灯铺':item.id==='manualD'?'南街渡口':''
+  if (!spot) return item.source
+  if (g.storyLog.includes(item.id==='manualC'?'knot.shadow':'knot.ferry')) return spot
+  if (has(g,item.id) || completed(g,item) || item.id==='manualD' && !g.visited.includes('f4')) return item.source
+  return item.source+' 或 '+spot
+}
 
 export function lessonAt(job:Job,site:string) {
   return courses[job].find(item=>item.site===site)
@@ -57,40 +72,40 @@ export function teacherHint(j:Job,next:Lesson|undefined,locked:boolean) {
   const title=next?.name
   switch (locked?'trace':next?.id) {
     case 'manualC': return [
-      '我在三楼西南角的旧教室看见一本'+title+'。第三招接第四招的地方，书上画得有点怪。拿回来咱俩试试？',
-      '三楼西南角的教室有本'+title+'。如果您在扉页上看见一笔赔偿金，还请把那页轻轻翻过去。',
-      '三楼旧教室的'+title+'我可熟了！从南边的楼梯往西走。顺路给我捎一杯冰水好不好？',
-      '三楼西南角有本'+title+'。方便的话，请连粉笔也带一小截回来。贝蒂提醒过我，不能用剑在地上划线。',
+      '三楼旧教室找'+title+'。或者去南街看阿栎那盏灯。看正面啊，我画的时候左右换过一次。',
+      '三楼旧教室有本'+title+'，南街补灯铺也抄了一份。看字就行，画得没我本人好看。',
+      '去三楼找'+title+'！想抄近路？南街补灯铺也有！说好啦，不许往书上抹药。',
+      '三楼旧教室留了本'+title+'。阿栎把招式描在灯上了，从南街带回来也行。',
     ][j]
     case 'trace': return [
-      '三楼守城碑旁边有两道剑痕。拓回来给我看看？我想知道这里也有谁在练二刀流。',
-      '能替我描一下四楼货梯边的法阵吗？照原样画就好。缺了的那段千万别补，尤其是您还带着行李的时候。',
-      '五楼救护站那块白布上有两个名字，听说快看不清啦。让她们见识一下水之女神的本事吧！',
-      '如果你路过三楼，请把守城碑的誓言拓一份回来。我想听听你对那句话的理解。',
+      '你们查案会拓印吧？三楼守城碑上那两道剑痕，帮我拓一份。',
+      '四楼货梯旁有个没画完的法阵。劳您原样描下来，千万别添笔。',
+      '五楼救护站有块白布，针脚都松啦。你拿来，我找根针。',
+      '去三楼拓一份守城碑上的誓言吧。纸可以折，我看得清。',
     ][j]
     case 'manualD': return [
-      '六楼站台那本'+title+'，有一页正好画着你刚才问的那种重甲。要是我去拿，估计又得在武器箱那儿蹲半天。',
-      '六楼的站务员推荐了一本'+title+'。若真能让我每天晚起一刻钟，我愿意把那座站台写进游记。',
-      '六楼有本'+title+'。书名倒是挺好听的，就是这个上课时间……可以商量的吧？',
-      '请留意六楼运货站的'+title+'。有些声音能盖过车轮与汽笛，甚至能让已经冲出去的骑士停步。',
+      '六楼站台有本'+title+'。带回来，我借副重甲给你练手。',
+      '六楼那本'+title+'，我抄得急了点。看不懂的地方，咱们一起猜。',
+      '六楼有本'+title+'。能不能商量一下，改到天亮以后练啊？',
+      '六楼运货站有本'+title+'。听一遍，再试着喊给我听。',
     ][j]
     case 'relic': return [
-      '我那对剑穗寄在七楼的旧物柜了。麻烦你替我拿回来。嗯，今晚出门要用，天黑以后你就知道为什么了。',
-      '我的法阵校准页在七楼旧物柜里。折起来时，请让画着星星的那面朝里。别把那位小小的魔女蹭掉了。',
-      '七楼柜子里有封祷文。封口有颗爱心，特别好认！我亲手做的哦。里面那几行小字，你也读读看。',
-      '我把一枚旧盾徽寄在七楼的柜子里了。找到了请带回来。只差最后一笔，我还没想好该怎么添。',
+      '我在七楼旧物柜寄了对剑穗。别解，越解越紧。',
+      '七楼旧物柜有张法阵校准页。空白处留给您画两笔。',
+      '七楼旧物柜里有封祷文！对，就是那张糖果味儿的。',
+      '七楼旧物柜里有枚旧盾徽。边角磨过了，不扎手。',
     ][j]
     case 'manualY': return [
-      '九楼遗址入口东边有本剑谱，只画了半招。你觉得后半招去哪儿了？我有个猜想。',
-      '九楼遗址入口东边那本书专门讲怎么对付魔法师。您突然这么有干劲，我这做老师的心情有点复杂呢。',
-      '九楼遗址入口往东有卷旧战法。我已经替你想好练习的办法了！你说公会的屋顶，防水吗？',
-      '九楼遗址入口东侧有卷旧战法。若你愿意学那一招，下一次，我会用真正的剑。',
+      '九楼遗址入口往东，有本只画了半招的剑谱。剩下半招你来猜。',
+      '九楼遗址入口东边有本书。您要学会了，我可就得挑着话说了。',
+      '九楼遗址，进门往东找那卷旧战法。带回来！我把水都备好啦。',
+      '九楼遗址入口东侧那卷旧战法，请带回来。这回你得接我一剑。',
     ][j]
     default: return [
-      '我刚把今晚的计划改了。两个人，沿河慢慢走，不赶时间。……你看，连「不赶时间」我都写进计划里了。',
-      '您在我的游记里已经有整整六页了。书出版后我会寄一本给您。放心，这回连邮费也是我出。',
-      '六堂课全学会了！来，站我旁边。今天的宴会表演，最后那道彩虹就交给你啦！',
-      '今天的训练已经结束。接下来我想以朋友的身份邀请你共进晚餐。第五把椅子，我已经摆好了。',
+      '这几招你都会了。下回换你教我，怎么一眼看出谁在说谎。',
+      '游记里又多了好几页。我给您起了个化名，警备局认不出来的那种。',
+      '好啦！从今天起，你挨了揍也得先治好自己，才许去追人。',
+      '收盾吧，今天练到这儿。今晚我请客，请务必把小穗也带上。',
     ][j]
   }
 }

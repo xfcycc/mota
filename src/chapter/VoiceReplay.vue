@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, toRaw } from 'vue'
 import { useSession } from './session'
 import { recorded, type VoiceLine } from './voice'
 
 const props=defineProps<{line:VoiceLine}>()
 const {voice}=useSession()
-const playing=computed(()=>voice.current.value?.speaker===props.line.speaker && voice.current.value.words===props.line.words)
+const playing=computed(()=>{
+  const current=voice.current.value
+  return !!current && toRaw(current.source??current)===toRaw(props.line.source??props.line)
+})
 </script>
 <template>
   <button v-if="voice.enabled.value && recorded(line)" class="voiceReplay" type="button"
