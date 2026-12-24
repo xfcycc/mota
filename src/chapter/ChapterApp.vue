@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { provideSession, type Panel } from './session'
 import { jobIcon } from './icons'
-import { jobs, pets } from './content/jobs'
+import { jobs } from './content/jobs'
 import { items } from './content/items'
 import { relics } from './relics'
 import { scenery } from './places'
 import { fieldSound, unlockBattleAudio } from '../battle/audio'
 import { useChapterMusic } from './music'
+import { royalCue, score } from '../battle/royalMusic'
 import RoyalScene from '../battle/RoyalScene.vue'
 import { taken } from './model'
 import { keyColors, residentPosition } from './world'
@@ -24,24 +25,34 @@ import Archive from './Archive.vue'
 import Combat from './Combat.vue'
 import RelicChoice from './RelicChoice.vue'
 import Journal from './Journal.vue'
+import StudioMenu from './StudioMenu.vue'
 import './style.css'
 import './camp.css'
 
 const {
-  atTitle,begin,run,stats,job,progress,freePoints,objective,panel,open,close,toast,levelNotice,warning,question,confirmAction,
-  prefs,conversation,present,atDesk,select,commit,focus,enemyId,paused,pause,skip,scene,royal,finishRoyal,voice,
+  atTitle,run,stats,job,progress,freePoints,objective,panel,open,close,toast,levelNotice,warning,question,confirmAction,
+  prefs,conversation,present,atDesk,localStories,caseTopics,paperBird,select,commit,focus,enemyId,paused,pause,skip,scene,royal,finishRoyal,voice,fight,
 }=provideSession()
-const {syncMusic,musicTitle}=useChapterMusic(prefs,scene,voice.busy)
+const theater=ref<InstanceType<typeof RoyalScene>>()
+// 结算会比最后一招的画面早到。以正在展示的战斗和镜头为准，避免提前进入案后音乐。
+const musicCue=computed(()=>{
+  if (scene.value.floor!==10) return
+  if (royal.value) return theater.value?.musicCue ?? royalCue(royal.value.cut,-1)
+  if (fight.value) return score.fight
+  return run.value.victory ? score.aftermath : score.explore
+})
+const musicPaused=computed(()=>!!musicCue.value && (royal.value ? theater.value?.musicPaused : paused.value)===true)
+const {syncMusic,musicTitle}=useChapterMusic(prefs,scene,voice.busy,musicCue,musicPaused)
 const menu: { to:Panel; name:string; icon:string }[]=[
-  {to:'character',name:'角色',icon:'face'}, {to:'bag',name:'背包',icon:'bag'},
+  {to:'character',name:'角色',icon:'traveler'}, {to:'bag',name:'背包',icon:'bag'},
   {to:'gear',name:'装备',icon:'shield'}, {to:'skills',name:'技能',icon:'book'},
-  {to:'pets',name:'伙伴',icon:'moth'}, {to:'fly',name:'飞行',icon:'wing'},
+  {to:'fly',name:'飞行',icon:'wing'},
   {to:'manual',name:'手册',icon:'manual'},{to:'records',name:'战报',icon:'notes'},
 ]
 const names:Record<Panel,string>={
   mentor:'职业传授',journey:'探索线索',
   shop:'商店',sell:'装备回收',forge:'传说升阶',skills:'技能编排',gear:'装备',
-  bag:'背包',character:'角色',pets:'驿站换伴',inn:'月见旅馆',fly:'楼层与飞行',manual:'怪物手册',
+  bag:'背包',character:'角色',inn:'月见旅馆',fly:'楼层与飞行',manual:'怪物手册',
   enemy:'敌情',collection:'万界志',battle:'战斗',records:'最近战报',relic:'万界遗物 · 三选一',archives:'存读档',
   settings:'游戏设置',help:'冒险指南',ending:'第一章完成',defeat:'挑战失败',
   chronicle:'剧情回顾 · 余烬王国',
@@ -53,6 +64,8 @@ const topics=computed(()=>{
 })
 const title=computed(()=>{
   if (!panel.value) return ''
+  if (atTitle.value && panel.value==='archives') return '读取存档'
+  if (atTitle.value && panel.value==='chronicle') return '案卷回顾'
   if (panel.value==='enemy' && enemyId.value) return sites[enemyId.value].title
   return names[panel.value]
 })
@@ -85,16 +98,12 @@ watch([panel,question,conversation],()=>{
 
 <template>
 <div class="kingdom" :class="{inCamp:scene.key==='f2',inConversation:conversation}" :style="scenery(scene.key)" @pointerdown.capture="unlockBattleAudio" @click.capture="tapSound">
-  <div class="worldBackdrop" aria-hidden="true"></div>
-  <main v-if="atTitle" class="startScreen" :style="scenery('f1')">
-    <h1>烬石魔塔</h1>
-    <p>第一章　余烬王国</p>
-    <button class="primary" @click="begin">开始游戏</button>
-  </main>
+  <div v-if="!atTitle" class="worldBackdrop" aria-hidden="true"></div>
+  <StudioMenu v-if="atTitle" :inert="!!panel||!!question||!!conversation"/>
   <div v-else class="gameWrap" :inert="!!panel||!!question||!!conversation">
     <header class="topBar">
       <div class="brand">
-        <Art kind="tower"/><div><strong>烬石魔塔</strong><small>第一章　余烬王国</small></div>
+        <Art kind="tower"/><strong>异常侦探见闻录</strong>
       </div>
       <div class="toolbar">
         <button class="btn" @click="open('collection')"><Art kind="book"/>万界志</button>
@@ -107,7 +116,7 @@ watch([panel,question,conversation],()=>{
       <aside v-if="run.job!==null" class="profile panel">
         <button class="profileHero" @click="open('character')">
           <Art :kind="jobIcon(run.job)"/>
-          <span><b>{{ run.name }}</b><small>{{ run.victory?'余烬之王 · ':'' }}{{ job.title }}</small></span>
+          <span><b>{{ run.name }}</b><small>{{ run.victory?'私家侦探 · ':'' }}{{ job.title }}</small></span>
         </button>
         <div class="healthStat">
           <div class="between"><span class="withIcon"><Art kind="heart"/>生命</span><b>{{ run.hp }} / {{ stats.max }}</b></div>
@@ -133,16 +142,13 @@ watch([panel,question,conversation],()=>{
           <Art v-for="id in run.relics" :key="id" :kind="relics[id].icon" :title="relics[id].name"/>
           <b>{{run.relics.length===1?relics[run.relics[0]].name:run.relics.length+' 件'}}</b>
         </button>
-        <div class="leftFoot">
-          <button class="companion" @click="open('pets')">
-            <Art :kind="run.pet==='lamp'?'moth':'pet'"/><span><small>同行伙伴</small>{{ run.pet?pets[run.pet].name:'驿站换伴' }}</span><span>›</span>
-          </button>
+        <div v-if="freePoints || run.points" class="leftFoot">
           <button v-if="freePoints" class="skillPoint" @click="open('character')">自由属性点 · {{ freePoints }}</button>
           <button v-if="run.points" class="skillPoint" @click="open('skills')">可用技能点 · {{ run.points }}</button>
         </div>
       </aside>
       <aside v-else class="profile panel newcomer">
-        <div class="profileHero"><Art kind="traveler"/><span><b>新冒险者</b><small>停战节 · {{ scene.name }}</small></span></div>
+        <div class="profileHero"><Art kind="traveler"/><span><b>{{run.name}}</b><small>停战节 · {{ scene.name }}</small></span></div>
         <div class="mentorList">
           <button @click="directions">
             <Art kind="clerk"/><span><b>{{ scene.key==='hall'?'找贝蒂聊聊':'贝蒂的便笺' }}</b><small>{{ run.preference===null?'听听她的推荐':'想学'+jobs[run.preference].style }}</small></span><span>›</span>
@@ -157,19 +163,20 @@ watch([panel,question,conversation],()=>{
       <Board/>
 
       <aside class="rightRail">
-        <button class="questChip panel" @click="directions" :title="run.job===null?'贝蒂的推荐':'职业传承与珍宝线索'">
-          <strong><Art kind="map"/>{{ objective.title }}</strong>
+        <button class="questChip panel" @click="directions" :title="run.job===null?'贝蒂的推荐':'十界奇案、职业传承与珍宝线索'">
+          <strong><Art :kind="paperBird?'letter':'map'"/>{{ objective.title }}</strong>
           <span>{{ objective.note }}</span>
           <i aria-hidden="true">›</i>
         </button>
         <section class="menuBox panel" v-if="run.job!==null">
           <nav class="gameMenu" aria-label="冒险菜单">
             <button v-for="link in menu" :key="link.to" @click="showMenu(link.to)">
-              <Art :kind="link.icon"/><span>{{ link.name }}</span>
+              <Art :kind="link.to==='character'?jobIcon(run.job):link.icon"/><span>{{ link.name }}</span>
               <i v-if="link.to==='character' && freePoints">{{ freePoints }}</i>
               <i v-if="link.to==='skills' && run.points">{{ run.points }}</i>
               <i v-if="link.to==='gear' && run.flags.newGear">新</i>
             </button>
+            <button v-if="run.visited.includes('f2')" @click="open('journey')"><Art kind="clipboard"/><span>奇案</span></button>
           </nav>
           <label class="setting compact">
             <span>跳过普通战演出</span>
@@ -179,16 +186,16 @@ watch([panel,question,conversation],()=>{
         </section>
         <section v-else class="welcomeNote panel">
           <div class="postcard"><Art kind="letter"/></div>
-          <h2>停战节一日游</h2>
-          <p>船票、午餐、下午茶，全包。海报最底下还有一行小字。<br>「每位旅客请带一名新手。」</p>
+          <h2>今天的委托</h2>
+          <p>替老陆学门真本事。<br>学费付过了，挑个合眼缘的外地老师。</p>
           <button class="primary" @click="open('chronicle')">回顾见闻</button>
         </section>
       </aside>
     </main>
   </div>
   <Encounter v-if="conversation"/>
-  <RoyalScene v-if="royal" :cut="royal.cut" :from="royal.from" :player="run.name" :voice="voice"
-    :broken="taken(run,'f8.S')" @done="finishRoyal"/>
+  <RoyalScene v-if="royal" ref="theater" :key="royal.cut" :cut="royal.cut" :job="run.job??0" :from="royal.from" :player="run.name" :voice="voice"
+    :start-paused="royal.startPaused" :broken="taken(run,'f8.S')" @done="finishRoyal"/>
   <div v-if="panel" v-show="!conversation && !royal" class="veil" @click.self="close">
     <!-- 从万界志打开主线时保留原来的见闻页签。 -->
     <section :key="panel==='chronicle'?'collection':panel==='mentor'?panel+run.job:panel" class="modal panel" :class="[panel,{wide}]" role="dialog" aria-modal="true" :aria-label="title" :inert="!!question">
@@ -203,18 +210,28 @@ watch([panel,question,conversation],()=>{
             <button v-if="isOrdinary(sites[enemyId])" class="btn small" @click="skip">跳过演出</button>
           </template>
         </div>
-        <div v-else><small>余烬王国　/　{{ scene.floor }}F</small><h2>{{ title }}</h2></div>
+        <div v-else><small v-if="atTitle">余烬王国　/　侦探工作室</small><small v-else>余烬王国　/　{{ scene.floor }}F</small><h2>{{ title }}</h2></div>
         <button v-if="canClose" class="close" aria-label="返回" @click="close">×</button>
         <button v-else-if="panel==='battle' && run.battle && paused" class="small" @click="open('archives',true)">存读档</button>
       </header>
       <div class="modalBody">
+        <template v-if="panel==='shop'||panel==='inn'">
+          <button v-for="t in caseTopics()" :key="t.label" class="entry itemLine" @click="t.action">
+            <Art v-if="t.icon" :kind="t.icon"/><span><small>十界奇案 · {{ t.hint }}</small><b>{{ t.label }} ›</b></span>
+          </button>
+        </template>
         <Adventure v-if="['mentor','journey','ending','defeat'].includes(panel)"/>
         <Character v-else-if="['bag','gear','skills','character'].includes(panel)"/>
-        <Services v-else-if="['shop','sell','pets','inn','forge'].includes(panel)"/>
+        <Services v-else-if="['shop','sell','inn','forge'].includes(panel)"/>
         <Combat v-else-if="['battle','enemy','manual','records'].includes(panel)"/>
         <RelicChoice v-else-if="panel==='relic'" :key="run.relics.length"/>
         <Archive v-else-if="panel==='archives'"/>
         <Journal v-else :music-title="musicTitle"/>
+        <template v-if="panel==='shop'">
+          <button v-for="topic in localStories(present)" :key="topic.label" class="entry" @click="topic.action">
+            <span class="between">{{ topic.label }}<span>›</span></span>
+          </button>
+        </template>
         <button v-for="topic in topics" :key="topic.title" class="entry" @click="present([topic])">
           <span class="between">闲聊 · {{ topic.title }}<span>›</span></span>
         </button>

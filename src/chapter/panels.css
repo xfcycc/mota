@@ -124,10 +124,19 @@ blockquote { background:#302c40;padding:11px 14px;border-left:3px solid #b77737;
 .skillSlots button { min-height:96px }
 .selection { margin:12px 0;background:#394d64;padding:8px 12px;border-radius:4px }
 .gearEntry>b { display:block;margin:5px 0;font-size:14px }
-.floorList .entry.current { border-color:var(--jade);box-shadow:inset 0 0 0 1px var(--jade) }
-.landingList { display:grid;margin-top:9px;gap:5px }
-.landingList button { display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:40px;padding:8px 10px;font-size:13px;border-radius:4px;background:#304362;text-align:left }
-.landingList b { white-space:nowrap;color:var(--jade) }
+.floorList { display:grid;gap:6px }
+.floorList button.entry { display:grid;grid-template-columns:3em 1fr auto auto;align-items:center;gap:10px;min-height:46px;padding:8px 12px;margin:0 }
+.floorList b { color:var(--gold);font-variant-numeric:tabular-nums }
+.floorList .entry small { margin:0;font-size:12px }
+.floorList span small { display:inline-block;padding-left:8px;color:var(--jade) }
+.floorList strong { grid-column:4;text-align:right;color:var(--jade);font-size:13px;min-width:6em }
+.floorList button.entry.current { border-color:var(--jade);background:#244044;opacity:1 }
+.floorList button:disabled strong { color:var(--muted) }
+@media(max-width:500px){
+  .floorList button.entry { grid-template-columns:2.4em 1fr auto;gap:0 6px;padding:7px 8px;font-size:14px }
+  .floorList strong { grid-column:3;grid-row:1 / 3;min-width:0;font-size:12px }
+  .floorList .stock { grid-column:2;grid-row:2 }
+}
 .skillIntro { display:grid;grid-template-columns:28px 4.5em 1fr;align-items:center;gap:8px;padding:7px 10px;background:var(--slate);border-left:2px solid var(--bronze);border-radius:3px }
 .skillIntro>.art { width:28px }
 .skillIntro b,.speaker h2,.entry h3 { color:var(--deep) }

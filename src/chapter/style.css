@@ -44,25 +44,6 @@ svg { display:block }
   position:fixed;z-index:-1;inset:0;pointer-events:none;
   background:linear-gradient(#0d11235e,#14152d28 40%,#0b0f23a3),var(--landscape) center center/cover no-repeat,#141628
 }
-.startScreen {
-  min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
-  padding:30px 12px max(11svh,env(safe-area-inset-bottom));
-  background:linear-gradient(transparent 33%,#1c12314a 54%,#100f24ec),var(--landscape) 60% center/cover no-repeat;
-}
-.startScreen h1 {
-  color:#fff4ce;font-size:clamp(48px,min(15vw,11svh),112px);font-weight:950;letter-spacing:.09em;
-  padding-left:.09em;paint-order:stroke fill;-webkit-text-stroke:.12em #28152a;
-  text-shadow:0 .06em #d7823b,0 .1em #28152a,0 .14em .24em #140a1f
-}
-.startScreen p {
-  display:flex;align-items:center;gap:1em;margin:1.5svh 0 6svh;color:#ffe7a6;font-weight:800;
-  font-size:clamp(16px,2.6svh,26px);letter-spacing:.16em;text-shadow:0 2px 3px #130b1f
-}
-.startScreen p::before,.startScreen p::after {
-  content:"";height:2px;width:clamp(36px,8vw,110px);background:linear-gradient(90deg,transparent,#ffd382)
-}
-.startScreen p::after { scale:-1 1 }
-.startScreen .primary { width:min(70vw,256px);min-height:56px;font-size:20px;letter-spacing:.2em;text-indent:.2em }
 .gameWrap { --field:clamp(460px,min(54vw,96svh - 294px),760px);--gap:clamp(12px,1.3vw,24px);max-width:min(100% - 42px,calc(var(--field) + 540px));margin:auto;padding:clamp(10px,2vh,26px) 0 16px}
 .topBar,.brand,.toolbar,.btn,.primary,.small,.textButton,.between,.withIcon,.actions,.pills,.setting,.capBar,.itemLine,.speaker,.mapTitle,.targetLine,.levelButton,.dangerBtn,.labelsBtn {
   display:flex;align-items:center;gap:9px
@@ -75,7 +56,6 @@ svg { display:block }
   display:block;font-size:clamp(25px,2.3vw,34px);font-weight:950;letter-spacing:.09em;color:#fff3c8;
   paint-order:stroke fill;-webkit-text-stroke:5px #261929;text-shadow:0 3px 0 #9f502a,0 5px 0 #19122a
 }
-.brand small { color:#ffdb8f;font-size:12px;font-weight:750;letter-spacing:.15em;line-height:1.35;text-shadow:0 2px 3px #11091f;margin:6px 0 0 1px }
 .panel {
   position:relative;border:2px solid #f3ca82;border-radius:6px;background-color:var(--paper);
   background-image:linear-gradient(135deg,#3f4f6954,transparent 48%),linear-gradient(#222d46,#171e34);
@@ -142,10 +122,6 @@ svg { display:block }
 .heldRelics { display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);text-align:left }
 .heldRelics b { flex:1;text-align:right;color:var(--deep);font-size:13px }
 .heldRelics .art { width:31px;filter:drop-shadow(0 1px 3px #ec9d2e5e) }
-.companion { width:100%;background:#273653;border:1px solid var(--line);border-radius:4px;padding:6px 8px;display:flex;align-items:center;gap:8px;text-align:left }
-.companion small { font-weight:500;font-size:11px }
-.companion .art { width:43px }
-.companion span:last-child { font-size:21px;color:var(--bronze);margin-left:auto }
 .skillPoint { font-size:13px;padding:7px;width:100%;margin-top:8px;border-radius:3px }
 .mentorList { display:grid;grid-template-columns:minmax(0,1fr);gap:9px }
 .mentorList button { display:flex;gap:6px;align-items:center;padding:5px 7px 5px 4px;text-align:left;border-radius:3px;border:1px solid #526484;background:linear-gradient(110deg,#3b4967,#243047 72%);box-shadow:inset 0 1px #91a0b236,inset 0 -2px #101a2d }
@@ -165,6 +141,7 @@ svg { display:block }
   padding:7px 4px;border:1px solid #56677f;border-radius:4px;color:var(--ink);
   background:linear-gradient(#374864,#28334d);box-shadow:inset 0 1px #99bfdc50,inset 0 -2px #1c263d,0 2px #101527
 }
+.gameMenu button:last-child:nth-child(odd) { grid-column:span 2 }
 .gameMenu button>i { position:absolute;font-style:normal;border-radius:50%;width:18px;height:18px;font-size:11px;line-height:18px;right:6px;top:5px;background:#b73c2b;color:white;box-shadow:0 1px 3px #61310044 }
 .gameMenu .art { width:clamp(33px,4.9vh,46px);transition:transform .18s }
 .welcomeNote { padding:11px 12px 18px;text-align:center }
@@ -176,7 +153,7 @@ svg { display:block }
 .welcomeNote p { font-size:14px;color:var(--muted) }
 .welcomeNote button { margin:16px auto 4px }
 @media (hover:hover) {
-  .btn:not(:disabled):hover,.primary:not(:disabled):hover,.gameMenu button:hover,.mentorList button:hover,.pills button:hover,.equipRow button:hover,.skillSlots button:hover,button.entry:hover,.companion:hover,.questChip:hover { filter:brightness(1.16);transform:translateY(-1px);border-color:#f1c87c }
+  .btn:not(:disabled):hover,.primary:not(:disabled):hover,.gameMenu button:hover,.mentorList button:hover,.pills button:hover,.equipRow button:hover,.skillSlots button:hover,button.entry:hover,.questChip:hover { filter:brightness(1.16);transform:translateY(-1px);border-color:#f1c87c }
   .gameMenu button:hover .art { transform:scale(1.10) rotate(-5deg) }
 }
 button:active:not(:disabled,.cell) { transform:translateY(1px) }
@@ -211,7 +188,6 @@ button:active:not(:disabled,.cell) { transform:translateY(1px) }
   .topBar { min-height:44px;margin:0 0 9px }
   .brand { gap:4px }
   .brand strong { font-size:20px;-webkit-text-stroke:4px #123e40;text-shadow:0 3px #183c3b }
-  .brand small { font-size:10px;padding:1px 6px;letter-spacing:.08em;line-height:1.3 }
   .brand .art { width:42px }
   .toolbar { gap:5px }
   .toolbar .btn { padding:6px 9px;min-height:37px;font-size:13px;border-radius:4px;gap:4px }
@@ -247,7 +223,7 @@ button:active:not(:disabled,.cell) { transform:translateY(1px) }
   .keyCounts>span { font-size:12px;border-radius:7px;gap:6px;padding:0 2px }
   .heldRelics { display:none }
   .leftFoot { display:contents }
-  .leftFoot .companion,.leftFoot .skillPoint { display:none }
+  .leftFoot .skillPoint { display:none }
   .newcomer { display:block;padding:8px 7px }
   .newcomer .profileHero { display:none }
   .mentorList { display:flex;gap:4px;justify-content:space-evenly }
@@ -268,7 +244,8 @@ button:active:not(:disabled,.cell) { transform:translateY(1px) }
   .mentorList button b { font-size:clamp(10px,3.15vw,12px) }
   .mentorList small { font-size:10px }
   .toolbar .btn { font-size:12px;padding:6px 8px }
-  .brand .art { width:37px }
+  .brand .art { display:none }
+  .brand strong { font-size:min(18px,5vw) }
   .toolbar .btn:not(.gearBtn) .art { display:none }
   .gameWrap { max-width:calc(100% - 14px) }
   .gameLayout { gap:6px }
@@ -277,7 +254,7 @@ button:active:not(:disabled,.cell) { transform:translateY(1px) }
   .questChip { padding:9px 11px }
 }
 @media (max-width:360px) {
-  .brand .art,.overviewStats>div span:not(.art) { display:none }
+  .overviewStats>div span:not(.art) { display:none }
   .mentorList .art { width:28px }
   .gameMenu button { font-size:12px }
   .gameMenu .art { width:21px }
@@ -321,7 +298,6 @@ button:active:not(:disabled,.cell) { transform:translateY(1px) }
   .toolbar .gearBtn { width:35px }
   .brand .art { width:34px }
   .brand strong { font-size:18px }
-  .brand small { display:none }
   .gameLayout { display:grid;grid-template-columns:minmax(128px,1fr) min(51vw,max(225px,100svh - 192px)) minmax(135px,1fr);gap:7px;align-items:start }
   .gameLayout .mapFrame { padding:0 6px 4px;order:0 }
   .mapFrame .mapTitle { gap:5px;min-height:37px;padding:2px 1px }

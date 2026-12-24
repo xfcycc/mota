@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { initialSkills, jobs, mentorKeys, skills } from './content/jobs'
 import { gear, items } from './content/items'
-import { foeMap } from './content/enemies'
+import { sites } from './content/tower'
+import { enemyArt } from './visuals'
 import { places } from './content/dialogue'
-import { teacherHint } from './content/lessons'
-import { preferences, tour, whereabouts } from './content/outings'
+import { lessonSource, teacherHint } from './content/lessons'
+import { preferences, returnToTeacher, tour, whereabouts } from './content/outings'
 import { mentorIcon, skillIcon } from './icons'
-import { taken, type Job } from './model'
-import { training, treasures } from './quests'
+import { signatureLimit, taken, type Job } from './model'
+import { caseReport, training, treasures } from './quests'
+import CaseFiles from './CaseFiles.vue'
 import { dialogue } from './residents'
 import { useSession } from './session'
 import Art from './Art.vue'
@@ -19,19 +21,13 @@ import { narration } from './voice'
 
 const {
   run,stats,panel,local,open,close,focus,refundablePoints,respec,objective,
-  chooseJob,prepareRetry,job,firstMeeting,conversation,voice,
+  chooseJob,prepareRetry,job,firstMeeting,returning,voice,scouted,askSui,
 }=useSession()
 const name=ref('')
 const mentor=computed(()=>mentorKeys.indexOf(focus.value) as Job)
 const subject=computed(()=>jobs[mentor.value])
 const demo=ref(0)
 const npcText=computed(()=>dialogue(run.value,focus.value,firstMeeting.value))
-const redirect=computed(()=>[
-  '这个交给'+job.value.mentor+'吧。学完了找我试招。嗯，我也有点想知道它能不能接在二刀流后面。',
-  '我可以替你鉴定，收三枚金币。或者，请'+job.value.mentor+'免费教你。哎，怎么走得这么快？',
-  '咦，你是来改信阿克西斯教的？……找'+job.value.mentor+'啊。那你走之前，能不能顺便在这张纸上签个名？',
-  '这件东西应当拿给'+job.value.mentor+'。我可以替你看好行李。面包也是，我向你保证。',
-][mentor.value])
 const lesson=computed(()=>training(run.value))
 // 一次见面只打一次招呼。交出最后一件教材后，师父不会在答话中途又问好。
 const teaching=panel.value==='mentor' && mentor.value===run.value.job && lesson.value.ready.length>0
@@ -51,36 +47,27 @@ const advice=computed(()=>{
   if (mentor.value===run.value.job && !ready.length) {
     return {speaker:subject.value.mentor,words:teacherHint(run.value.job,missing[0],locked)}
   }
-  if (mentor.value!==run.value.job && ready.length) return {speaker:subject.value.mentor,words:redirect.value}
+  if (mentor.value!==run.value.job && ready.length)
+    return {speaker:subject.value.mentor,words:returnToTeacher(mentor.value,job.value.mentor)}
 })
 function greet() {
   if (advice.value) void voice.play(greetingLine.value,advice.value)
   else void voice.play(greetingLine.value)
 }
-// 拜师后先读旧信，等导师面板首次可见时才问候。授课和闲聊返回时不重复。
-if (panel.value==='mentor') {
-  if (!conversation.value) greet()
-  else watch(()=>!!conversation.value,active=>{
-    if (!active && panel.value==='mentor') greet()
-  },{once:true})
-}
-const ending=computed(()=>[
-  taken(run.value,'f8.S')?'你身上的断剑震动起来。':'一道礼剑的残影在王座前浮现。',
-  '你把旧信翻到背面，将街坊的名字一个个抄进申诉书。纸上浮出一行字。「异议已受理。请余烬王国第七十二代魔王赴百层开天台陈情。」',
-  '烽火逐座亮起。你敲了两下铜铃。很远的地方，有人替你敲了第三下。',
-].map(narration))
-if (panel.value==='ending') void voice.play(ending.value[0],...ending.value.slice(1))
+// 从技能编排返回仍是同一次交谈，保留台词和手动重听入口。
+if (panel.value==='mentor' && !returning.value) greet()
 const relics=computed(()=>treasures(run.value))
 const finalBattle=computed(()=>run.value.records[0])
 </script>
 <template>
   <template v-if="panel==='defeat'">
     <div class="speaker setback">
-      <Art :kind="'foe.'+foeMap[finalBattle.target!]"/>
+      <Art :kind="enemyArt(sites[finalBattle.target!])"/>
       <div>
         <h3>{{ finalBattle.title }}</h3>
         <template v-if="finalBattle.enemyMax && finalBattle.enemyLeft!==undefined">
-          <p>战败时敌方生命 {{ finalBattle.enemyLeft }} / {{ finalBattle.enemyMax }}</p>
+          <p v-if="scouted(finalBattle.target)">战败时敌方生命 {{ finalBattle.enemyLeft }} / {{ finalBattle.enemyMax }}</p>
+          <p v-else>战败时敌方剩余生命</p>
           <div class="meter" aria-hidden="true"><i :style="{width:finalBattle.enemyLeft/finalBattle.enemyMax*100+'%'}"></i></div>
         </template>
         <small>{{ finalBattle.actions }} 次行动　受伤 {{ finalBattle.received }}　恢复 {{ finalBattle.healed }}</small>
@@ -92,23 +79,33 @@ const finalBattle=computed(()=>run.value.records[0])
       <p v-if="run.storedCharge">保留 {{ run.storedCharge }} 点{{ job.resource }}</p>
     </div>
     <div class="actions stickyActions">
+      <button class="btn" @click="askSui"><Art kind="sui"/>问问小穗</button>
       <button class="btn" @click="open('records',true)">查看战报</button>
       <button class="btn" @click="close">返回地图</button>
-      <button class="primary" @click="prepareRetry">调整后再战</button>
+      <button class="primary" @click="prepareRetry">再次挑战</button>
     </div>
   </template>
   <template v-else-if="panel==='ending'">
-    <div class="coronation">
-      <Art kind="crown"/><small>第七十二代魔王</small><h2>余烬之王</h2><b>{{ run.name }}</b>
+    <div class="speaker caseFile">
+      <Art kind="pass"/>
+      <div><small>魔王城警备局　·　异常犯罪对策科　/　密件 001</small>
+        <h2>杀死剑仙的第一堂课</h2>
+        <p>主办　沈鸢　　协查人　未记载</p>
+      </div>
     </div>
-    <p v-for="line in ending" :key="line.words" class="prose">{{ voice.caption(line) }}<VoiceReplay :line="line"/></p>
-    <div class="rewardLine">金币 +{{ finalBattle.gold }}　界石 +1　{{ gear['seal'+run.job].name }}
+    <p v-for="line in caseReport" :key="line" class="prose">{{ line }}</p>
+    <div class="entry">
+      <small>侦探手记　·　获得称号</small>
+      <h3>杀死勇者的人</h3>
+      <p>{{ taken(run,'f8.S')?'断剑被裹进旧报纸，压在案卷底下。':'现场只剩剑鞘。小穗蹲下来，把它描在了纸上。' }}</p>
+    </div>
+    <div class="rewardLine">战利品　金币 +{{ finalBattle.gold }}　界石 +1　{{ gear['seal'+run.job].name }}
       <div v-if="finalBattle.levelUp">{{ finalBattle.levelUp }}</div>
       <div v-if="finalBattle.experience">历练 +{{ finalBattle.experience }}</div>
       <div v-if="finalBattle.supply">旧版战后补给 +{{ finalBattle.supply }}</div>
       <div v-if="finalBattle.growth">{{ finalBattle.growth }}</div>
     </div>
-    <p class="subtle">共击败 {{ run.kills }} 名敌人，走过 {{ run.steps }} 格。你的家已在 1F 王宫旧区开放。</p>
+    <p class="subtle">击败 {{ run.kills }} 名敌人，走过 {{ run.steps }} 格。1F 王宫旧区的取证工作室已解封。</p>
     <div class="actions"><button class="btn" @click="open('archives',true)">保存进度</button><button class="primary" @click="close">继续探索</button></div>
   </template>
   <template v-else>
@@ -129,7 +126,7 @@ const finalBattle=computed(()=>run.value.records[0])
           <Art :kind="skillIcon(mentor,k)"/><b>{{ skills[mentor][k].name }}</b>
           <span>{{ skills[mentor][k].brief }}</span>
         </div>
-        <label class="nameField" v-if="local">冒险者姓名<input v-model="name" maxlength="12" placeholder="旅人" autocomplete="off"/></label>
+        <label class="nameField" v-if="local">侦探署名<input v-model="name" :maxlength="signatureLimit" :placeholder="run.name" autocomplete="off"/></label>
         <div class="actions stickyActions">
           <button class="btn" @click="close">再想想</button>
           <button v-if="local" class="primary" @click="chooseJob(mentor,name)">向{{ subject.mentor }}拜师</button>
@@ -146,6 +143,7 @@ const finalBattle=computed(()=>run.value.records[0])
     <template v-if="panel==='journey'">
       <h3>{{ objective.title }}</h3>
       <p>{{ objective.note }}</p>
+      <CaseFiles/>
       <details class="entry">
         <summary>{{ places[run.scene].title }}</summary>
         <p v-for="line in places[run.scene].paragraphs.map(narration)" :key="line.words">{{ voice.caption(line) }}<VoiceReplay :line="line"/></p>
@@ -155,7 +153,7 @@ const finalBattle=computed(()=>run.value.records[0])
         <h3>{{ lesson.title }}</h3><p>{{ lesson.hint }}</p>
         <p v-if="!lesson.ready.length && run.job!==null">{{ whereabouts(run,run.job) }}。</p>
         <small v-if="lesson.locked && lesson.ready.length">旧物要等学完{{ job.clue }}那一课，师父才能接着讲。</small>
-        <p v-for="item in lesson.missing" :key="item.id">{{ item.source }}　{{ item.name }} · {{ item.reward }}</p>
+        <p v-for="item in lesson.missing" :key="item.id">{{ lessonSource(run,item) }}　{{ item.name }} · {{ item.reward }}</p>
       </div>
       <article v-for="r in relics" :key="r.key" class="entry itemLine">
         <Art :kind="gear[r.item].icon"/>
@@ -168,6 +166,9 @@ const finalBattle=computed(()=>run.value.records[0])
   </template>
 </template>
 <style scoped>
+.caseFile { padding-bottom:10px;border-bottom:2px solid var(--clay) }
+.caseFile small { color:var(--clay) }
+.caseFile .art { width:60px }
 .setback { background:linear-gradient(90deg,#1a172342,#181828ed 40%,#171929ee),var(--landscape) center 68%/cover;border:1px solid #af7e61;border-radius:4px;padding:14px;gap:10px }
 .setback>div { flex:1 }
 .setback .meter { margin:6px 0 9px;height:10px }

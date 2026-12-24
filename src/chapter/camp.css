@@ -30,12 +30,64 @@
 .cell.enemy .piece:is([data-kind="foe.bat"],[data-kind="foe.fire"],[data-kind$="Fire"]) .art { animation:campHover 2.1s ease-in-out infinite }
 .cell.boss .piece { --size:118%;bottom:1% }
 .cell.boss .piece[data-kind="foe.throne"] { --size:150% }
+.cell[data-point="f7.L"] .a-breakers { filter:drop-shadow(0 0 5px #7deaff) }
+.cell[data-point="f7.L"] .a-powered { filter:drop-shadow(0 0 4px #ffbd58) }
 .cell .piece:is([data-kind$="Door"],[data-kind="gate"],[data-kind="lift"],[data-kind="up"],[data-kind="down"],[data-kind="exit"],[data-kind="gap"],[data-kind="sealed"],[data-kind="crack"]) { --size:112%;bottom:-5% }
 .cell .piece:is([data-kind="chest"],[data-kind="emptyChest"]) { --size:106%;bottom:3% }
 .cell:is(.equip,.key,.gold) .piece { --size:74%;bottom:9% }
 .cell.gem .piece { --size:65%;bottom:14% }
-.cell.bottle .piece { --size:62%;bottom:26% }
+.cell.bottle .piece { --size:62%;bottom:19% }
 .cell.building .piece { display:none }
+.cell.painted::before {
+  content:"";position:absolute;left:44%;bottom:30%;width:12%;aspect-ratio:1;rotate:45deg;
+  background:#fff4ba;border:1px solid #9a4c13;box-shadow:0 0 8px #ffad39;pointer-events:none
+}
+.scene-f1 .cell.painted::before { width:26%;left:37%;bottom:36% }
+.scene-f1 .cell.building::before,.scene-f1 .cell.stairs::before { display:none }
+.scene-f1 .tilemap,.scene-f1 .walker { transition-duration:62ms }
+.scene-f1 .tilemap.detached { transition:none }
+.scene-f1 .tilemap,.scene-f1 .cell { touch-action:none }
+.scene-f1 .tilemap .cell.npc .piece { --size:174%;bottom:7%;pointer-events:auto }
+.scene-f1 .tilemap .cell.npc .piece:is([data-kind="herbalist"],[data-kind="grill"]) { bottom:10% }
+.scene-f1 .tilemap .cell:not(.npc) .piece { --size:140%;bottom:4% }
+.scene-f1 .walker:not(.littleScout) .walkerBody { width:203%;height:203%;left:-51.5%;bottom:0;filter:drop-shadow(0 1px 1px #fff1bf) }
+.scene-f1 .walker:not(.littleScout,.speaking)::after { content:"";position:absolute;left:50%;top:-113%;
+  width:31%;aspect-ratio:1;translate:-50% -50%;rotate:45deg;background:#ffdc58;border:1px solid #6c3013;box-shadow:0 0 0 1px #fff5b8 }
+.scene-f1 .paperBird { scale:1.35 }
+.scene-f1 .littleScout .walkerBody { width:132%;height:132%;left:-16% }
+.scene-f1 .cell .tileTag { font-size:clamp(9px,calc(50cqi / var(--side)),13px);bottom:-31%;border-radius:4px;z-index:4 }
+.scene-f1 .cell.building .tileTag,.scene-f1 .cell.stairs .tileTag {
+  bottom:180%;color:#fff3c8;padding:.28em .64em;box-shadow:0 0 0 1px #f4c57b,0 3px 5px #26152080;
+  background:#251b2af5;letter-spacing:.05em;-webkit-text-stroke:0;pointer-events:auto
+}
+.scene-f1 .cell.building .tileTag:after,.scene-f1 .cell.stairs .tileTag:after {
+  content:"";width:.54em;height:.54em;rotate:45deg;background:#ffdb8e;position:absolute;left:47%;bottom:-.3em
+}
+.scene-f1 .cell .call,.scene-f1 .cell .marked { top:-112%;right:-38% }
+.scene-f1 .tilemap .remark { bottom:180% }
+.scene-f1 .cell.npc.speaking,.scene-f1 .cell.npc:hover { z-index:5 }
+.scene-f1 [data-point="f1.i"] .piece .stall { display:none }
+.scene-garden .piece .stall,.scene-mill .piece .stall { display:none }
+.cityZoom { display:flex;position:absolute;z-index:11;bottom:9px;left:9px;gap:6px }
+.cityZoom button { border:1px solid #eaba68;font-size:20px;background:#181b2ee8;color:#ffe2a8;
+  width:31px;height:31px;line-height:1;box-shadow:0 1px 4px #251c29a8;border-radius:6px }
+.cityZoom button:disabled { opacity:.65 }
+.mapTitle .direction { flex:none;max-width:48%;color:var(--jade);font-size:13px;padding:3px 7px;min-height:30px }
+/* 柜台前沿遮住会长的下半身。旧宫长桌、旅馆窗台等按实景锁定脚点。 */
+.tilemap .cell[data-point="hall.L"] .piece { bottom:-5%;clip-path:inset(0 0 25% 0);--size:102% }
+.tilemap .cell[data-point="hall.L"] .tileTag { bottom:-39% }
+.tilemap .cell[data-point="hall.S"] .piece { translate:-12% 0 }
+.tilemap .cell[data-point="hall.R"] .piece { translate:15% 0 }
+.tilemap .cell[data-point="inn.C"] .piece { translate:-72% -8%;--size:86%;pointer-events:auto }
+.tilemap .cell[data-point="inn.C"] .tileTag { margin-left:-62% }
+.tilemap .cell[data-point="inn.B"] .piece { translate:35% 0 }
+/* 工作室的线索板、凳子和物证柜已画在底图上，保留原调查格与进度。 */
+.tilemap .cell[data-point="home.H"] { --prop-x:80%;--prop-y:0% }
+.tilemap .cell[data-point="home.M"] { --prop-x:-380%;--prop-y:-100% }
+.tilemap .cell[data-point="home.C"] { --prop-x:100%;--prop-y:0% }
+.scene-home .cell.painted::before { left:calc(44% + var(--prop-x,0%));bottom:calc(30% - var(--prop-y,0%)) }
+.scene-home .cell.painted .tileTag { left:calc(50% + var(--prop-x,0%));bottom:calc(0% - var(--prop-y,0%)) }
+.tilemap .cell[data-point="f10.U"] .tileTag { bottom:78% }
 .cell.building .tileTag { bottom:1%;box-shadow:0 0 0 1px #eaba68;color:#fff3b0 }
 .cell.npc .piece:is([data-kind="grill"],[data-kind="herbalist"]) { bottom:13%;--size:97% }
 .piece .art.stall { width:62%;inset:51% auto auto 23%;z-index:2 }
@@ -50,7 +102,7 @@
 .cell .piece[data-kind="emptyChest"]:not(.opening) { opacity:.49;filter:saturate(.49) }
 .piece.opening .a-emptyChest .pixelSprite { animation:openChest .68s step-end }
 .piece.opening .prize { width:72%;inset:14%;opacity:0;filter:drop-shadow(0 0 3px #ffde75);animation:campPrize .68s ease-out }
-.labelled .cell:is(.enemy,.npc,.chest,.key,.gem,.equip,.gold,.task,.lore,.skill,.service) .piece { bottom:20% }
+.labelled .cell:is(.enemy,.npc,.task,.lore,.service) .piece { bottom:20% }
 .labelled .cell:is(.npc,.enemy) .piece { --size:95% }
 .scene-hall .piece[data-kind="master3"] + .tileTag { font-size:clamp(8px,1.8cqi,12px) }
 .labelled .cell.boss .piece { --size:109% }
@@ -60,7 +112,7 @@
 .cell.toRight { --from:-100% }
 .cell.toLeft .piece,.cell.faceLeft .piece { scale:-1 1 }
 .cell.npc:is(.toLeft,.toRight) .art { animation:residentStride .32s ease-in-out 2 }
-.cell.npc:is(.toLeft,.toRight) .sheet-residents { animation:residentFeet .32s step-end 2 }
+.cell.npc:is(.toLeft,.toRight) :is(.sheet-residents,.sheet-folk1,.sheet-folk2,.sheet-folk3,.sheet-folk4) { animation:residentFeet .32s step-end 2 }
 .cell.gesture .art:not(.stall) { animation:greet 1.1s ease-in-out }
 @keyframes residentStep { from{translate:var(--from) 0} to{translate:0 0} }
 @keyframes residentStride { 50%{translate:0 -6%} }

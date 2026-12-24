@@ -7,14 +7,16 @@ import { attributePoints, attributes, canWear } from './inventory'
 import { hasRelic, relicIds, relicLimit, relics } from './relics'
 import { affixes, type AffixId } from './affixes'
 import { restoreChallenge, type BattleRecord } from './combat'
+import { cuts } from '../battle/royal'
 import { knownStory, restoreStory } from './content/dialogue'
 import { restoreMaterial } from './content/lessons'
 import { adjacent, empty, strolls } from './world'
+import { upgradeCity } from './cityMigration'
 import { attributeKeys, earn, emptyAllocation, give, has, remember, remove, taken, type Collection, type Preferences, type Run, type Skill, type Slot } from './model'
 
 // 只在独立试玩包提供王座入口，存档与军营试玩、正式冒险各自独立。
-export const throneTrial=import.meta.env.MODE==='camp' && new URLSearchParams(location.search).get('throne')==='1'
-const prefix=throneTrial?'ember-throne-preview:':import.meta.env.MODE==='camp'?'ember-camp-preview:':'ember-kingdom-v2:'
+export const throneTrial=import.meta.env.MODE==='camp' && (import.meta.env.VITE_THRONE==='1' || new URLSearchParams(location.search).get('throne')==='1')
+const prefix=import.meta.env.VITE_THRONE==='1'?'ember-case001-preview:':throneTrial?'ember-throne-preview:':import.meta.env.MODE==='camp'?'ember-camp-preview:':'ember-kingdom-v2:'
 export type SaveName = 'current'|'floor'|'1'|'2'|'3'
 export const slotsList: SaveName[]=['floor','1','2','3']
 export interface Snapshot { time:number; run:Run }
@@ -203,11 +205,10 @@ function upgradeRetries(r:Run & {revives?:number; attempts?:Record<string,number
 export function validRun(r:Run) {
   if (!r || r.version!==2 || !scenes[r.scene] || !Number.isInteger(r.pos) || !Number.isInteger(r.seed)) return false
   if (!r.flags || !r.bag || !r.removed || !r.growth || !r.equipped || !r.bought || !r.walked || !r.arrivals || !r.learned || !r.marks) return false
-  if (![r.visited,r.records,r.gear,r.presets,r.pets].every(Array.isArray)) return false
+  if (![r.visited,r.records,r.gear,r.presets].every(Array.isArray)) return false
   if (!Array.isArray(r.storyLog)) return false
   if (typeof r.classDone!=='boolean' || (r.prepared!=='' && (!battleItems.includes(r.prepared)||!has(r,r.prepared)))) return false
   if (![0,1,2,3,null].includes(r.job) || typeof r.name!=='string') return false
-  if (r.pet!==null && !r.pets.includes(r.pet) || !r.pets.every(id=>id==='stone'||id==='lamp')) return false
   if (!r.allocation || ![r.gold,r.hp,r.points,r.steps,r.kills,r.experience,r.income,...attributeKeys.map(k=>r.allocation[k]),...Object.values(r.bag)].every(n=>Number.isSafeInteger(n)&&n>=0)) return false
   if (attributePoints(r)<0) return false
   if (!r.visited.includes(r.scene) || !r.visited.every(k=>scenes[k] && Array.isArray(r.walked[k]))) return false
@@ -221,6 +222,20 @@ export function validRun(r:Run) {
     const last=r.records[0], target=last?.target && sites[last.target]
     if (!target || last.outcome!=='战败' || target.scene!==r.scene || r.removed[target.id] ||
         !adjacent(scenes[r.scene],r.pos,target.pos) || r.hp!==last.start) return false
+  }
+  if (r.pending==='aftermath') {
+    const last=r.records[0], target=last?.target && sites[last.target]
+    if (!target || target.role!=='chief' || target.scene!==r.scene || last.outcome!=='胜利' || !r.removed[target.id]) return false
+  }
+  if (r.pending==='ending' && (!r.victory || r.records[0]?.outcome!=='胜利')) return false
+  if (r.pendingLine!==undefined && (!Number.isSafeInteger(r.pendingLine) || r.pendingLine<0 ||
+      r.pendingCut || r.pending!=='aftermath' && r.pending!=='throne')) return false
+  if (r.pendingCut!==undefined) {
+    const index=cuts.indexOf(r.pendingCut)
+    if (r.scene!=='f10' || index<0) return false
+    if (r.battle) {
+      if (r.battle.target!=='f10.B' || index>r.battle.phase || r.pendingCut==='kneel') return false
+    } else if (!r.victory || r.pending!=='throne' || r.pendingCut==='entrance') return false
   }
   if (r.job!==null && (r.presets.length!==3 || !r.presets[r.preset])) return false
   if (r.job===1 && (r.spellPaths?.length!==3 || !r.spellPaths.every(path=>spellPaths.includes(path)))) return false
@@ -253,6 +268,22 @@ export function readSlot(id:SaveName):SlotStatus {
     const raw=localStorage.getItem(prefix+id)
     if (!raw) return null
     const v:Snapshot=JSON.parse(raw)
+    // 存档沿用玩家姓名、职业和旅程，退役的选声字段不再写回。
+    if ('heroVoice' in v.run) delete v.run.heroVoice
+    // 旧档只保留两次相遇。正在进行的战斗保留已结算的护盾和战报。
+    if ('pets' in v.run) {
+      const r=v.run
+      if (Array.isArray(r.pets)) {
+        if (r.pets.includes('stone')) r.flags['f3.J']=true
+        if (r.pets.includes('lamp')) r.flags['f6.O']=true
+      }
+      delete r.pets
+      if ('pet' in r) delete r.pet
+      delete r.flags['inn.P']
+      if (r.battle) delete r.battle.used.pet
+      if (/到月见旅馆换伴|^(小石甲|豆灯) 加入旅途|^伙伴在驿站休息/.test(r.lastMessage)) r.lastMessage=scenes[r.scene].name
+      for (const [id,name] of Object.entries(r.marks)) if (name==='驿站') r.marks[id]='空地'
+    }
     upgradeExperience(v.run)
     upgradeLegacy(v.run)
     upgradeJobs(v.run)
@@ -275,8 +306,15 @@ export function readSlot(id:SaveName):SlotStatus {
     upgradeAffixes(v.run)
     upgradeRelics(v.run)
     upgradeRetries(v.run)
+    upgradeCity(v.run)
     // 老档的公会导师已外出。若玩家正站在新落点，让导师先站到散步格。
     const r=v.run
+    // 旧版只有结案页允许手动保存待办为 throne 的进度。自动档也可能停在对白中途。
+    if (id!=='current' && id!=='floor' && r.victory && r.pending==='throne' &&
+        !r.pendingCut && r.pendingLine===undefined) r.pending='ending'
+    if (r.lastMessage==='余烬之王 · 已继位') r.lastMessage='密件 001 · 已结案'
+    if (r.lastMessage==='接引令显现 · 北门已开放') r.lastMessage='取得封存令 · 北门已开放'
+    if (r.lastMessage==='收到迟到十七年的信') r.lastMessage='收到陆长生的遗嘱'
     if (r.preference===undefined) {
       r.preference=null
       if (r.strolling && residentSite(r,r.strolling).scene!==r.scene) delete r.strolling
@@ -302,9 +340,10 @@ function restore<T extends object>(id:string, fallback:T):T {
   } catch { return fallback }
 }
 export function readPreferences(music=true):Preferences {
-  const p=restore('prefs',{ quick:false,danger:false,speed:1,labels:true,music,musicVolume:20,voice:music,voiceVolume:90 })
+  const defaultMusicVolume=30
+  const p=restore('prefs',{ quick:false,danger:false,speed:1,labels:true,music,musicVolume:defaultMusicVolume,voice:music,voiceVolume:90 })
   if (![1,2,4].includes(p.speed)) p.speed=1
-  if (!Number.isFinite(p.musicVolume) || p.musicVolume<0 || p.musicVolume>100) p.musicVolume=20
+  if (!Number.isFinite(p.musicVolume) || p.musicVolume<0 || p.musicVolume>100) p.musicVolume=defaultMusicVolume
   if (!Number.isFinite(p.voiceVolume) || p.voiceVolume<0 || p.voiceVolume>100) p.voiceVolume=90
   return p
 }
@@ -316,6 +355,9 @@ export function readBook():Collection {
   book.enemies=book.enemies.filter(k=>foeMap[k])
   book.gear=book.gear.filter(k=>gear[k])
   book.people=book.people.filter(k=>sites[k]?.kind==='npc')
+  // 首版按标题记见闻。保留通关记录，跨存档只显示密件编号，避免新局提前泄露凶手。
+  book.stories=[...new Set(book.stories.map(title=>title==='第十一号接引令'?'封存令'
+    : title==='余烬之王'?'密件 001 · 已结案':title))]
   return book
 }
 export function updateBook(book:Collection,g:Run) {
@@ -324,9 +366,10 @@ export function updateBook(book:Collection,g:Run) {
   for (const id of g.gear) remember(book.gear,id)
   for (const k of Object.keys(g.flags)) if (k.startsWith('secret:')) remember(book.secrets,k.slice(7))
   for (const id of g.relics) remember(book.relics,id)
-  for (const k of g.pets) remember(book.stories,k==='stone'?'小石甲':'豆灯')
-  if (g.flags['f1.C']) remember(book.stories,'第十一号接引令')
+  if (g.flags['f3.J']) remember(book.stories,'小石甲')
+  if (g.flags['f6.O']) remember(book.stories,'豆灯')
+  if (g.flags['f1.C']) remember(book.stories,'封存令')
   if (g.flags.power) remember(book.stories,'第七号货梯通车')
-  if (g.victory) remember(book.stories,'余烬之王')
+  if (g.victory) remember(book.stories,'密件 001 · 已结案')
   if (before!==JSON.stringify(book)) storeValue('book',book)
 }

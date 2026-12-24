@@ -6,42 +6,46 @@ import { scenes, sites } from './content/tower'
 import { foeOf,foeMap } from './content/enemies'
 import { gear,statText } from './content/items'
 import { relicIds, relics } from './relics'
-import { places, storyPages } from './content/dialogue'
+import { chats, places, storyPages } from './content/dialogue'
 import { flightNetwork,remaining } from './world'
 import { enemyArt, enemyRank, siteArt } from './visuals'
 import { relation } from './residents'
+import { caseReport } from './quests'
 import { jobs, mentorKeys } from './content/jobs'
 import { tour } from './content/outings'
 import Art from './Art.vue'
 import DialogueLines from './DialogueLines.vue'
-import { narration, recorded } from './voice'
+import { narration } from './voice'
 import VoiceReplay from './VoiceReplay.vue'
 defineProps<{musicTitle:string}>()
-const { run:g,scene,panel,book,prefs,mapLabels,open,takeFlight,commit,voice,present }=useSession()
-const paths=computed(()=>flightNetwork(g.value))
+const { run:g,scene,panel,book,prefs,mapLabels,open,takeFlight,commit,voice,present,scouted }=useSession()
 const tabs=['遗物','对手','装备','居民','见闻']
 const tab=ref('遗物')
 const chapters=storyPages(g.value)
 const reading=ref(chapters.at(-1))
 watch(reading,voice.stop)
 watch(tab,voice.stop)
-const endpoints=computed(()=>Object.keys(g.value.arrivals)
-  .filter(k=>sites[k])
-  .map(k=>{
-    const s=scenes[sites[k].scene],same=sites[k].scene===g.value.scene && g.value.pos===g.value.arrivals[k]
-    const origin=sites[k].target?.split('.')[0]
-    return {key:k, scene:s,available:paths.value.has(k),same,info:sites[k].title, from:origin?scenes[origin].name:''}
-  }))
-// 同一兵种在不同楼层与岗位的数值不同，只合并相同配置的重复守军。
+// 飞行菜单每层只留一个入口。室内和捷径仍参与安全路线判定与奇案带路。
+const floors=computed(()=>{
+  const run=g.value, paths=flightNetwork(run)
+  return run.visited.map(k=>scenes[k]).filter(s=>s.key==='f'+s.floor)
+    .sort((a,b)=>a.floor-b.floor).map(s=>{
+      const entries=s.floor===1?['f1.U','f1.G']:s.floor===4?['f4.D','f4.Z']:[s.key+'.D']
+      const key=entries.find(k=>paths.has(k))
+      const same=!!key && s.key===run.scene && run.arrivals[key]===run.pos
+      const landing=key==='f1.U'?'北门':key==='f1.G'?'公会门前':key==='f4.Z'?'东廊侧梯':'入口'
+      return {floor:s.floor,name:s.name,key,same,landing,...remaining(run,s.floor)}
+    })
+})
+// 万界志保留历次见过的名字，同一配置优先展示本局实际探查过的守军。
 const catalog=computed(()=>{
-  const seen=new Set<string>()
-  return book.enemies.filter(k=>{
+  const entries=new Map<string,string>()
+  for (const k of book.enemies) {
     const o=sites[k]
     const id=[scenes[o.scene].floor,foeMap[k],o.role,o.reinforcement,o.light].join('/')
-    if (seen.has(id)) return false
-    seen.add(id)
-    return true
-  }).sort((a,b)=>scenes[sites[a].scene].floor-scenes[sites[b].scene].floor)
+    if (!entries.has(id) || scouted(k)) entries.set(id,k)
+  }
+  return [...entries.values()].sort((a,b)=>scenes[sites[a].scene].floor-scenes[sites[b].scene].floor)
 })
 const placeMarks=computed(()=>Object.entries(g.value.marks).map(([id,name])=>{
   const [k,p]=id.split(':')
@@ -59,28 +63,26 @@ const placeMarks=computed(()=>Object.entries(g.value.marks).map(([id,name])=>{
     <article v-for="part in reading.exchanges" :key="part.title" class="entry">
       <div class="between">
         <h3>{{ part.title }}</h3>
-        <button v-if="voice.enabled.value && part.lines.some(recorded)" class="btn small" @click="present([part],{auto:true})">重播本段</button>
+        <button class="btn small" @click="present([part],{auto:true})">重播本段</button>
       </div>
       <DialogueLines :exchange="part"/>
     </article>
   </template>
   <template v-else-if="panel==='fly'">
-    <p class="subtle">只飞往已走通、当前无伤连通的落点。灰色落点的通道可能有阻挡或射线，先在地图上走通安全路线。</p>
-    <div class="entryGrid floorList">
-      <template v-for="n in 10" :key="n">
-        <section v-if="g.visited.some(k=>scenes[k].floor===n)" class="entry" :class="{current:n===scene.floor}">
-          <div class="between"><h3>{{ n }}F {{ scenes['f'+n].name }}</h3><small v-if="n===scene.floor">当前</small></div>
-          <p v-if="n===1&&!g.visited.includes('f1')">冒险者公会</p>
-          <p v-else>{{ remaining(g,n) }}</p>
-          <div class="landingList">
-            <button v-for="place in endpoints.filter(e=>e.scene.floor===n)" :key="place.key"
-              :disabled="!place.available || place.same" @click="takeFlight(place.key)">
-              <span>{{place.scene.name}} · {{place.info}}<small>从{{place.from}}进入的落点</small></span><b>{{ place.same?'在此':place.available?'飞往':'未连通' }}</b>
-            </button>
-          </div>
-        </section>
-      </template>
+    <div class="floorList">
+      <button v-for="f in floors" :key="f.floor" class="entry" :class="{current:f.floor===scene.floor}"
+        :disabled="!f.key || f.same" @click="f.key && takeFlight(f.key)">
+        <b>{{ f.floor }}F</b>
+        <span>{{ f.name }}<small v-if="f.floor===scene.floor">当前</small></span>
+        <small v-if="f.bottles" class="stock">血瓶 ×{{ f.bottles }}</small>
+        <strong>{{ !f.key?'未连通':f.same?'已在'+f.landing:'飞往'+f.landing }}</strong>
+      </button>
     </div>
+    <p v-if="floors.some(f=>!f.key)" class="subtle">未连通的入口需要先走通一条没有阻挡和射线的路线。</p>
+    <details class="entry">
+      <summary>已探索区域的剩余物资</summary>
+      <p v-for="f in floors" :key="f.floor"><b>{{ f.floor }}F</b>　{{ f.summary }}</p>
+    </details>
     <h3 class="subhead">地图标记</h3>
     <div v-if="!placeMarks.length" class="subtle">右键或长按格子可以标记，标记本身不会移动角色。</div>
     <div v-for="m in placeMarks" :key="m.id" class="between">
@@ -109,9 +111,12 @@ const placeMarks=computed(()=>Object.entries(g.value.marks).map(([id,name])=>{
       <div class="entryGrid">
         <details v-for="k in catalog" :key="k" class="entry">
           <summary>{{ scenes[sites[k].scene].floor }}F　<i v-if="sites[k].role" :class="['rankMark',sites[k].role]" aria-hidden="true"></i>{{ sites[k].title }}</summary>
-          <div class="itemLine"><Art :kind="enemyArt(sites[k])"/><div><b>{{ enemyRank(sites[k]) }} · {{ foeOf(sites[k]).species }}</b><p>{{ foeOf(sites[k]).traits }}</p></div></div>
-          <p>{{ statText(foeOf(sites[k]).stats).replaceAll(' +',' ') }}</p>
-          <b v-if="foeOf(sites[k]).hidden">{{ book.secrets.includes(foeMap[k])?foeOf(sites[k]).hidden:'？？？' }}</b>
+          <template v-if="scouted(k)">
+            <div class="itemLine"><Art :kind="enemyArt(sites[k])"/><div><b>{{ enemyRank(sites[k]) }} · {{ foeOf(sites[k]).species }}</b><p>{{ foeOf(sites[k]).traits }}</p></div></div>
+            <p>{{ statText(foeOf(sites[k]).stats).replaceAll(' +',' ') }}</p>
+            <b v-if="foeOf(sites[k]).hidden">{{ book.secrets.includes(foeMap[k])?foeOf(sites[k]).hidden:'？？？' }}</b>
+          </template>
+          <small v-else>本局未探查</small>
         </details>
       </div>
     </template>
@@ -125,7 +130,7 @@ const placeMarks=computed(()=>Object.entries(g.value.marks).map(([id,name])=>{
       </div>
     </template>
     <template v-else-if="tab==='居民'">
-      <p>已结识 {{ book.people.length }} / 24</p>
+      <p>已结识 {{ book.people.length }} / {{ Object.keys(chats).length }}</p>
       <div class="entryGrid">
         <article v-for="k in book.people" :key="k" class="entry itemLine">
           <Art :kind="siteArt(g,sites[k])"/>
@@ -135,9 +140,13 @@ const placeMarks=computed(()=>Object.entries(g.value.marks).map(([id,name])=>{
     </template>
     <template v-else>
       <button v-if="chapters.length" class="entry storyEntry" @click="open('chronicle',true)">
-        <small>剧情回顾 · 一封迟到了十七年的信</small>
+        <small>案卷回顾 · 杀死剑仙的第一堂课</small>
         <h3>{{ chapters.at(-1)?.title }}　›</h3>
       </button>
+      <details v-if="g.victory" class="entry">
+        <summary>密件 001　·　结案回执</summary>
+        <p v-for="line in caseReport" :key="line">{{ line }}</p>
+      </details>
       <h3>本局风物志</h3>
       <div class="entryGrid">
         <details v-for="key in g.visited" :key="key" class="entry">
@@ -154,7 +163,7 @@ const placeMarks=computed(()=>Object.entries(g.value.marks).map(([id,name])=>{
   <template v-else-if="panel==='settings'">
     <label class="setting"><div><b>快捷战斗</b><p>跳过普通战演出。守将、精英和首领仍需确认。</p></div><input v-model="prefs.quick" type="checkbox"/></label>
     <label class="setting"><div><b>显示危险区域</b><p>标出弓手射线、夹击和军旗受益者。</p></div><input v-model="prefs.danger" type="checkbox"/></label>
-    <label class="setting"><div><b>{{scene.floor>1?'塔内标注':'主城标注'}}</b><p>显示人物、怪物与物件的简称。</p></div><input v-model="mapLabels" type="checkbox"/></label>
+    <label class="setting"><div><b>{{scene.floor>1?'塔内标注':'主城标注'}}</b><p>显示人物、怪物和地标的简称。</p></div><input v-model="mapLabels" type="checkbox"/></label>
     <label class="setting"><div><b>背景音乐</b><p>{{musicTitle}}</p></div><input v-model="prefs.music" type="checkbox"/></label>
     <label class="setting"><b>音乐音量 · {{prefs.musicVolume}}%</b>
       <input v-model.number="prefs.musicVolume" type="range" min="0" max="100" :disabled="!prefs.music"/>
@@ -171,22 +180,25 @@ const placeMarks=computed(()=>Object.entries(g.value.marks).map(([id,name])=>{
     <div class="actions"><button class="btn" @click="open('help',true)">冒险指南</button><button class="btn" @click="open('archives',true)">存读档</button></div>
   </template>
   <template v-else>
-    <div class="speaker"><Art kind="tower"/><div><small>第一章 · 余烬王国</small><h2>魔王死后的第十七年</h2></div></div>
+    <div class="speaker"><Art kind="notes"/><div><small>第一章 · 魔王城异常事件簿</small><h2>杀死剑仙的第一堂课</h2></div></div>
     <div class="entry"><h3>点选移动</h3><p>点人物、楼梯、商店或物品，自动走近并互动。点空地只走路，点自己停下，改点会取消上一个目标。门和特殊机关需站到旁边再点。手机长按、电脑右键标记格子。</p></div>
-    <div class="entry"><h3>战斗与探查</h3><p>点普通怪自动走近开战，守将、精英和首领会先让你确认。先点「探查」，再点怪物可原地查看属性和战利品。点空地退出探查。</p></div>
+    <div class="entry"><h3>逛魔王城</h3><p>点右下角「全景」，选择建筑或人物就能走过去。拖动街景查看远处，点 ◎ 回到身边。用左下角的加减按钮或滚轮缩放。</p></div>
+    <div class="entry"><h3>小穗的红线</h3><p>点地图下方的小穗，随时能聊两句。拜师后，遇到难对付的敌人也能请她出主意。她会告诉你哪里有值得试试的东西。先看奖励，想去再去。</p></div>
+    <div class="entry"><h3>战斗与探查</h3><p>点普通怪走近开战，守将、精英和首领会先让你确认。先点「探查」再点怪物，可查看属性、技能和战利品。本局已探查的目标可在手册复查。</p></div>
     <div class="entry"><h3>战斗历练</h3><p>击败强敌可获得更多历练。升级提升职业属性，另得 1 点自由属性，点头像分配。</p></div>
     <div class="entry"><h3>逐层突破</h3>
       <p><i class="rankMark sentry" aria-hidden="true"></i>守关怪　点选直接开战，获胜后物攻和法攻各 +2。</p>
       <p><i class="rankMark chief" aria-hidden="true"></i>楼层守将　2～9F 击败本层守将才能上楼，防御 +2。</p>
     </div>
-    <div class="entry"><h3>万界遗物</h3><p>拜师和首次抵达 10F、20F 等楼层时，从三件遗物中选一件。自动生效，洗点和重试都会保留。点角色查看本局遗物。</p>
-      <p>精英有 3 个词条，整十层首领有 6 个，其中分别有 1 个和 2 个强力词条。7F 炉心按精英计算。探查或暂停战斗可查看效果，金色星标代表强力词条。</p></div>
+    <div class="entry"><h3>万界遗物</h3><p>拜师和首次抵达每个整十层时，任选一件遗物。已获得的遗物自动生效。</p>
+      <p>探查精英和首领可查看词条，金色星标代表强力词条。</p></div>
     <div class="entry"><h3>开局</h3><p>找贝蒂拿便笺，再去城里找导师。拜师后职业固定。</p>
       <p v-for="j in jobs" :key="j.title"><b>{{j.mentor}} · {{j.title}}</b>　{{j.style}}</p></div>
     <div class="entry"><h3>跟师父学招</h3><p>把信物或教材交给师父，可学会新招或获得技能点。点当前目标查看师父去向。</p></div>
-    <div class="entry"><h3>技能编排</h3><p>点槽位装入技能，点两个同类槽位交换顺序。冷却按自身正常行动计算。洗点保留编排。</p></div>
+    <div class="entry"><h3>十界奇案</h3><p>抵达 2、3、4、5、6、8 层各开启一案。点「奇案」查线索，在现场交谈、取证、推理和验证。六案各得一本不同的职业教材，交给自己的师父学习。</p></div>
+    <div class="entry"><h3>技能编排</h3><p>点选技能位装入招式，依次点两个同类位置可交换顺序。条件技从左到右优先发动，主动技按顺序循环。</p></div>
     <div class="entry"><h3>战斗与旅途</h3><p>装备到手后在装备页穿戴。战前最多选用一件战斗物品。</p><p>地图血瓶要主动点选才会使用。路过或满血时都能留着，换层后也可以回来取。小药和食物可带走。</p></div>
-    <div class="entry"><h3>重复挑战</h3><p>战败或僵持后原地恢复战前生命、战斗道具和余火存量，保留战报。重试不限次，同一敌人、相同战前状态下的暴击、闪避和格挡结果固定。</p>
+    <div class="entry"><h3>重复挑战</h3><p>战败或僵持后，生命、战斗道具和余火恢复到战前状态。每次再战都会重新判定暴击、闪避和格挡。</p>
       <p>地图上只有致命的那一步会退回，之前受到的伤害保留。换层时更新自动档，刷新继续当前进度，另有三个手动档。</p></div>
   </template>
 </template>
