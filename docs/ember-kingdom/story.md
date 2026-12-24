@@ -1,6 +1,6 @@
-# 魔王死后的第十七年 · 首章演出与回访
+# 历史初审稿 · 魔王死后的第十七年
 
-> 这里保留初审时的演出与委托设想。当前游戏使用[第一章对白本](dialogue/README.md)，拜师时自动收信，主线无需完成居民委托。
+> **此稿仅作历史留存。** 旧信、清退令、继位和居民委托属于早期方案。现行第一章为[《杀死剑仙的第一堂课》](../../preview/ember-casebook.html)。可直接阅读[完整剧本 Markdown](../../preview/ember-casebook.md)，或按[剧情索引](dialogue/README.md)查看游戏实际读取的对白与演出。
 
 [首章审阅](README.md) · [逐格地图](maps.md) · [居民名单](../roguelike-design.md#ember-cast) · [委托奖励](../roguelike-design.md#ember-jobs) · [称号调查](../roguelike-design.md#title-inspection)
 
