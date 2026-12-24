@@ -2,11 +2,13 @@
 import { computed, nextTick, ref } from 'vue'
 import { advanceBattle, beginBattle } from '../chapter/combat'
 import { isActive, jobs, maxPassive, passiveText, pathLabels, skills, skillKeys, spellPaths } from '../chapter/content/jobs'
-import { foeOf, foeMap, type FoeId } from '../chapter/content/enemies'
-import { sites, siteKey } from '../chapter/content/tower'
+import { foeOf } from '../chapter/content/enemies'
+import { sites } from '../chapter/content/tower'
+import { enemyArt } from '../chapter/visuals'
 import { apprentice, attributes, learn } from '../chapter/inventory'
-import { freshRun, type Job, type Skill, type SpellPath } from '../chapter/model'
-import { unlockBattleAudio } from './audio'
+import { freshRun, heroineName, type Job, type Skill, type SpellPath } from '../chapter/model'
+import { audible, unlockBattleAudio, volume } from './audio'
+import { createVoice } from '../chapter/voice'
 import BattleStage from './BattleStage.vue'
 import DuelMeters from './DuelMeters.vue'
 import FoeSprite from './FoeSprite.vue'
@@ -18,7 +20,8 @@ import RoyalScene from './RoyalScene.vue'
 import { target, type Beat } from './motion'
 
 const gallery=ref(false),paused=ref(false)
-const throne=ref(location.hash==='#throne')
+const voice=createVoice({get voice(){return audible.value},get voiceVolume(){return volume.value}})
+const throne=ref(location.hash==='#throne'||import.meta.env.MODE==='casefilm')
 const roster:Job[]=[0,1,2,3]
 const job=ref<Job>(1), speed=ref(2)
 const path=ref<SpellPath>('meteor')
@@ -30,7 +33,7 @@ const selected=ref<Pick>('special')
 const playing=ref(false)
 const special=computed(()=>['双刀终结',path.value==='meteor'?'双重陨石':'飞弹连发','虚弱回春','格挡反击'])
 const enemy=computed(()=>sites[job.value===0?'f8.W':'f4.z'])
-const foeId=computed<FoeId>(()=>foeMap[siteKey(enemy.value)])
+const foeId=computed(()=>enemyArt(enemy.value))
 const names=computed(()=>[jobs[job.value].title,enemy.value.title])
 const level=ref(maxPassive)
 const hp=ref([attributes({ ...freshRun(),job:job.value,passiveLevel:level.value }).max,foeOf(enemy.value).stats.max])
@@ -77,6 +80,14 @@ function performanceFor(pick:Pick) {
     if (pick==='X'||j===2 && pick==='C') b.charge=jobs[j].cap
     if (pick==='X' && j===1) b.lastSpell=path.value==='meteor'?'B':'A'
     if (pick==='Y') b.enemyCast=j===1?'L':'G'
+    if (pick==='U'||pick==='V') {
+      b.charge=jobs[j].cap
+      if (j===0) b.used.evaded=1
+      if (j===2) { b.weaken=3;b.used.penance=4 }
+      if (j===3) b.used.blocked=1
+      g.hp=Math.floor(g.hp*.3)
+    }
+    if (j===1 && pick==='H') { b.shields.push({amount:120});shield.value=120 }
     if (j===2 && (pick==='B'||pick==='C')) g.hp-=420
   }
   hp.value=[g.hp,b.hp]
@@ -151,7 +162,7 @@ function pickIcon(key:Pick) {
 </script>
 
 <template>
-  <RoyalScene v-if="throne" cut="entrance" preview player="旅人" @back="backFromThrone"/>
+  <RoyalScene v-if="throne" cut="entrance" preview :job="job" :player="heroineName" :voice="voice" @back="backFromThrone"/>
   <Artbook v-else-if="gallery" @back="gallery=false" @perform="perform"/>
   <main v-else class="showcase kingdom" :style="scenery(enemy.scene)">
     <div class="worldBackdrop" aria-hidden="true"></div>

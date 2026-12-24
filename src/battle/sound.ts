@@ -4,7 +4,7 @@ import type { Skill } from '../chapter/model'
 export type SoundCue =
   | 'slash' | 'backslash' | 'thrust' | 'heavy' | 'pursuit' | 'guard' | 'counter' | 'bash'
   | 'hit' | 'bite' | 'arrow' | 'fire' | 'spark' | 'bolt' | 'frost' | 'meteor' | 'holy' | 'judgment' | 'charge'
-  | 'buff' | 'heal' | 'ward' | 'curse' | 'dodge' | 'break' | 'pet' | 'victory'
+  | 'buff' | 'heal' | 'ward' | 'curse' | 'dodge' | 'break' | 'wolf' | 'victory'
 
 export type FieldCue = 'tap'|'step'|'talk'|'enter'|'ascend'|'descend'|'unlock'|'lever'|
   'coin'|'key'|'take'|'chest'|'drink'|'book'|'gear'|'card'|'save'|'hurt'|'blocked'|'clear'|'defeat'
@@ -26,6 +26,7 @@ const royalClips={
   iron:['bash',.61,.72],draw:['slash',.58,.75],land:['slam',.76,.64],
   fracture:['crack',.49,.72],break:['crack',.75,.94],steel:['counter',.62,1.1],
   fall:['bash',.46,.81],rising:['ward',.59,.61],burst:['meteor',.7,.82],oath:['relic',.44,.72],
+  coin:['key',.36,1.05],
 } satisfies Record<string,Clip>
 export type RoyalSound=keyof typeof royalClips|'bell'|'echo'
 const strikes:Record<SoundCue,Clip>={
@@ -35,7 +36,7 @@ const strikes:Record<SoundCue,Clip>={
   fire:['air',.58,.83],spark:['crack',.55,1.25],bolt:['spark',.45,1.34],
   frost:['ward',.55,1.15],meteor:['meteor',.88],holy:['judge',.57,1.29],judgment:['judge',.69],
   charge:['ward',.46,.82],buff:['heal',.51,1.3],heal:['heal',.63,1.05],ward:['ward',.51,1.15],
-  curse:['hex',.62],dodge:['air',.36,1.7],break:['crack',.64,.91],pet:['slime',.54,1.27],victory:['win',.75],
+  curse:['hex',.62],dodge:['air',.36,1.7],break:['crack',.64,.91],wolf:['fang',.62,.86],victory:['win',.75],
 }
 const fieldClips:Record<FieldCue,Clip>={
   tap:['tap',.2],step:['sole',.25],talk:['leaf',.15,1.7],enter:['air',.31],ascend:['spark',.39,1.12],
@@ -48,7 +49,6 @@ const fieldClips:Record<FieldCue,Clip>={
 // 同为增益的脚步、咏唱和战吼各用不同的主音；闪避和格挡仍然优先。
 function skillClip(cue:SoundCue,{job,skill,label}:Options):Clip {
   if (cue==='guard'||cue==='dodge') return strikes[cue]
-  if (label==='狼群号角') return ['fang',.62,.86]
   if (label==='金羽钱袋') return ['snap',.53,1.16]
   if (label==='折光棱镜') return ['spark',.58,1.55]
   if (job===0 && skill==='B') return ['air',.53,1.25]
@@ -130,6 +130,11 @@ function createMixer(ctx:AudioContext) {
     }
     if (cue==='burst') voice(['judge',.41,.67],0,.04)
     if (cue==='fall') voice(['key',.28,.65],-.26,.13)
+    if (cue==='coin') {
+      // 沿用金属轻响，位置和间隔对应金币弹向小穗的两次落地。
+      voice(['key',.24,1.05],.23,.49)
+      voice(['key',.13,1.05],.31,.74)
+    }
   }
   function field(cue:FieldCue) {
     if (cue==='step') {
@@ -141,6 +146,11 @@ function createMixer(ctx:AudioContext) {
     }
     voice(fieldClips[cue])
     if (cue==='chest' || cue==='unlock') voice(['spark',.29,1.13],0,.12,.55)
+  }
+  function finisher(speed:number) {
+    const pace=Math.sqrt(speed)
+    voice(['air',.4,1.28],-.35,0,.38/pace)
+    voice(['parry',.33,.88],.12,.1/pace,.76/pace)
   }
   function windup(cue:SoundCue,ms:number,{side,part=1}:Options={}) {
     if (ms<115 || part>1) return
@@ -177,7 +187,7 @@ function createMixer(ctx:AudioContext) {
     active.clear()
     lastImpact=-1
   }
-  return {ctx,master,load,windup,play,field,royal,stop}
+  return {ctx,master,load,finisher,windup,play,field,royal,stop}
 }
 
 /** 只在用户手势中启动音频设备。音频不可用时不影响探索和战斗。 */
@@ -206,6 +216,7 @@ export function createBattleSound() {
     },
     field(cue:FieldCue) { mixer?.field(cue) },
     royal(cue:RoyalSound) { mixer?.royal(cue) },
+    finisher(speed:number) { mixer?.finisher(speed) },
     windup(cue:SoundCue,ms:number,opts?:Options) { mixer?.windup(cue,ms,opts) },
     play(cue:SoundCue,opts?:Options) { mixer?.play(cue,opts) },
     stop() { mixer?.stop() },

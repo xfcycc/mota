@@ -18,15 +18,15 @@ export const scenes:Record<RoyalCut,Scene>={
     sounds:[[.12,'bell'],[1.28,'iron'],[2.35,'draw'],[3.18,'land']],
   },
   shatter:{
-    name:'碎甲',title:'铠甲破碎',kicker:'双刃出鞘',length:4.15,titleAt:1.19,
+    name:'碎甲',title:'莱因哈特',kicker:'旧版教官　·　勇者',length:4.15,titleAt:1.19,
     sounds:[[.08,'iron'],[.62,'fracture'],[1.14,'break'],[1.56,'draw'],[1.96,'steel'],[2.26,'fall']],
   },
   decree:{
-    name:'核心',title:'最后的命令',kicker:'王座遗令',length:4.9,titleAt:1.95,
+    name:'封门',title:'最后的命令',kicker:'转写　·　距离一臂',length:4.9,titleAt:1.95,
     sounds:[[.13,'draw'],[.86,'land'],[1.03,'rising'],[1.98,'burst'],[2.65,'bell'],[3.56,'echo']],
   },
   kneel:{
-    name:'交剑',title:'十七年的守望',kicker:'交班',length:5.25,titleAt:2.24,
+    name:'终局',title:'最后一课',kicker:'王座厅　·　密室',length:5.25,titleAt:2.24,
     sounds:[[.12,'echo'],[1.21,'iron'],[2.18,'fall'],[2.56,'oath'],[3.48,'bell']],
   },
 }
@@ -37,7 +37,7 @@ type Box=[number,number,number,number]
 const poses:Box[]=[
   [38,15,338,353],[489,13,292,355],[865,4,365,365],
   [42,422,344,334],[415,413,400,332],[859,402,373,349],
-  [68,790,298,389],[426,769,348,395],[810,826,440,339],
+  [68,790,298,389],[426,769,348,395],
 ]
 const tau=Math.PI*2
 const clamp=(n:number)=>Math.max(0,Math.min(1,n))
@@ -358,10 +358,16 @@ export function paintThrone(c:Brush,hall:HTMLImageElement,sheet:HTMLImageElement
       c.restore()
     }
     else {
-      guard(c,sheet,8,-15)
-      const light=progress(t,2.48,3.75)
-      glow(c,-124,-154,110,broken?'#68eaff':'#ffe675',.26+.4*Math.sin(light*Math.PI))
-      ray(c,-62-light*161,-153,46,Math.sin(light*Math.PI),.15)
+      // 王铠以剑撑地，胸前的母版暴露，最后的攻击在地图视角落下。
+      const collapse=ease((t-hit)/.45)
+      c.save()
+      c.translate(-12*collapse,9*collapse)
+      c.rotate(-.16*collapse)
+      guard(c,sheet,6)
+      const light=progress(t,2.2,4.1)
+      glow(c,0,-212,112,broken?'#68eaff':'#ff8355',.24+.49*Math.sin(light*Math.PI))
+      ray(c,0,-212,108,Math.sin(light*Math.PI),-.52)
+      c.restore()
     }
     impact(c,t-hit,0)
   }

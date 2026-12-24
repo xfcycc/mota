@@ -47,7 +47,7 @@ export function sequence(beats: Beat[]) {
         : beat.side==='foe' ? (special?235:160) : melee(cue) ? (special?275:215) : 345
     const hold = beat.guarded ? 72 : special ? 68 : 40
     const tail = chainNext ? (rapid?94:124) : counterNext ? 210
-      : next?.cue === 'pursuit' || next?.cue === 'pet' ? 174 : special ? 360 : 280
+      : next?.cue === 'pursuit' || next?.cue === 'wolf' ? 174 : special ? 360 : 280
     const start = time
     const hit = start + lead
     time = hit + tail

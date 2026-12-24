@@ -1,6 +1,7 @@
 import { clamp, easeOut, forceful, gap, melee, selfCast, target, type Beat, type Moment } from './motion'
 import { drawSpell } from './spells'
 import { weaponLight } from './weapons'
+import { electiveEffect } from './electiveEffects'
 
 type Brush = CanvasRenderingContext2D
 const white = '#fffef2'
@@ -227,7 +228,9 @@ export function drawEffects(c: Brush, moments: Moment[], now: number, reduced: b
       layer.globalAlpha=alpha
       layer.translate(center,124)
       if (beat.side==='foe') layer.scale(-1,1)
-      effect(layer,beat,delta/(delta<0?hit-start:360),job,atlas)
+      const t=delta/(delta<0?hit-start:360)
+      if (job!==undefined && beat.skill) electiveEffect(layer,beat,t,job)
+      effect(layer,beat,t,job,atlas)
       layer.restore()
     }
     if (delta>=0) {

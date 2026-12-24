@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import Art from '../chapter/Art.vue'
-import type { FoeId } from '../chapter/content/enemies'
 
-const props=defineProps<{kind:FoeId; frame:number; defeated:boolean}>()
-const royal=computed(()=>['throne','shattered','last'].includes(props.kind))
+const props=defineProps<{kind:string; frame:number; defeated:boolean}>()
+const royal=computed(()=>['foe.throne','foe.shattered','foe.last'].includes(props.kind))
 // 怪物每种只占两帧，王座的三个阶段各有独立的四帧动作。
 const sprite=computed(()=>{
   if (props.frame===4) return royal.value?3:0
@@ -13,8 +12,8 @@ const sprite=computed(()=>{
 })
 </script>
 <template>
-  <Art :kind="'foe.'+kind" :frame="sprite" class="enemySprite"
-    :class="{defeated,royal,smallFoe:kind==='moss',flying:kind==='bat' || kind==='core'}"/>
+  <Art :kind="kind" :frame="sprite" class="enemySprite"
+    :class="{defeated,royal,smallFoe:kind==='foe.moss',flying:kind==='foe.bat' || kind==='foe.core' || kind==='chief.f7'}"/>
 </template>
 <style scoped>
 .enemySprite { transform-origin:50% 95%;transition:opacity .2s }

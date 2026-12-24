@@ -7,11 +7,11 @@ import { computed } from 'vue'
 const props=defineProps<{
   hero:string;foe:string;job:number;enemy:string
   hp:number;max:number;opponent:number;foeMax:number
-  shield:number;armor:number;charging?:boolean;incoming?:boolean;royalPhase?:number
+  shield:number;armor:number;charging?:boolean;incoming?:boolean;royalPhase?:number;concealFoe?:boolean
 }>()
 const actors=computed(()=>[
   {name:props.hero,art:jobIcon(props.job),hp:props.hp,max:props.max,shield:props.shield,cast:props.charging},
-  {name:props.foe,art:'foe.'+props.enemy,hp:props.opponent,max:props.foeMax,shield:props.armor,cast:props.incoming},
+  {name:props.foe,art:props.enemy,hp:props.opponent,max:props.foeMax,shield:props.armor,cast:props.incoming},
 ])
 </script>
 
@@ -24,7 +24,7 @@ const actors=computed(()=>[
           <strong>{{ a.name }}</strong>
           <small v-if="a.cast" class="charging">蓄力</small>
         </div>
-        <div class="gauge" role="meter" :aria-label="a.name+'生命'" :aria-valuenow="a.hp" :aria-valuemax="a.max" aria-valuemin="0">
+        <div class="gauge" role="meter" :aria-label="a.name+'生命'" :aria-valuenow="i && concealFoe?Math.round(a.hp/a.max*100):a.hp" :aria-valuemax="i && concealFoe?100:a.max" aria-valuemin="0">
           <i :style="{width:Math.min(100,Math.max(0,a.hp/a.max*100))+'%'}"></i>
           <template v-if="i && royalPhase!==undefined">
             <span v-for="(threshold,n) in throneThresholds" :key="threshold" class="phaseMark"
@@ -32,7 +32,7 @@ const actors=computed(()=>[
               :title="phases[n+1]+' · '+Math.floor(threshold*a.max)"/>
           </template>
         </div>
-        <div class="numeric">
+        <div v-if="!i || !concealFoe" class="numeric">
           <b>{{ Math.max(0,a.hp) }} <span>/ {{ a.max }}</span></b>
           <small v-if="a.shield>0">盾 {{ a.shield }}</small>
         </div>

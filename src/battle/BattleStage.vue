@@ -4,9 +4,10 @@ import { audible, sound, toggleAudio } from './audio'
 import { drawEffects, width, height } from './effects'
 import { forceful, impactCue, pose, sequence, target, type Beat, type Side } from './motion'
 import { drawHero } from './hero'
+import FinisherCutIn from './FinisherCutIn.vue'
 import Art from '../chapter/Art.vue'
 import { skillIcon } from '../chapter/icons'
-import actions from '../chapter/art/actions.webp'
+import actions from '../chapter/art/heroines.webp'
 import hits from './impacts.webp'
 
 const props = withDefaults(defineProps<{speed?: number, pixel?: boolean, paused?:boolean, job?:number, defeated?:boolean}>(), { speed:1 })
@@ -17,6 +18,7 @@ const atlas = new Image()
 const lights = new Image()
 const loaded = ref(false)
 const caption = shallowRef<Beat>()
+const cutIn = ref<number>()
 const sides = ['hero','foe'] as const
 const bodies: Partial<Record<Side, HTMLElement>> = {}
 const frame = ref({hero:0,foe:0})
@@ -42,6 +44,7 @@ function reset() {
   frame.value = {hero:0,foe:0}
   paintActor()
   caption.value = undefined
+  cutIn.value = undefined
   canvas.value?.getContext('2d')?.clearRect(0,0,width,height)
 }
 function stop() {
@@ -49,6 +52,11 @@ function stop() {
   if (finish) sound.stop()
   finish?.(false)
   finish = undefined
+}
+
+// 重施陨石等到释放，连斩和飞弹只在第一段切入。
+function hasCutIn(b?:Beat) {
+  return b?.side==='hero' && b.skill==='X' && b.part===1 && props.job!==undefined && !reduced.matches
 }
 
 /** 单一播放时钟。命中帧才播声音、更新血条，跳过或换场不会再次执行战斗逻辑。 */
@@ -71,14 +79,33 @@ function play(beats: Beat[]): Promise<boolean> {
         return
       }
       // 切回前台或掉帧时保留出招次序，避免积压的声音同时播放。
-      elapsed += Math.min(48, Math.max(0, now-last)) * props.speed
+      const dt = Math.min(48, Math.max(0, now-last))
       last = now
       const m = moments[index]
       const b = m.beat
-      if (caption.value !== b) {
+      let startWindup=caption.value!==b
+      if (startWindup) {
         caption.value = b
         emit('windup',b)
-        if (audible.value && b.label!=='灼烧') sound.windup(b.cue,(m.hit-elapsed)/props.speed,{side:b.side,part:b.part})
+        if (hasCutIn(b)) {
+          cutIn.value=0
+          if (audible.value) sound.finisher(props.speed)
+        }
+      }
+      if (cutIn.value!==undefined) {
+        // 横幅期间只走完前半段蓄势，中间最慢。退场后留出完整的突进和命中。
+        const t=Math.min(1,cutIn.value+dt*Math.sqrt(props.speed)/960)
+        const wind=.48*(t+.13*Math.sin(2*Math.PI*t))
+        elapsed=m.start+(m.hit-m.start)*wind
+        startWindup=t===1
+        cutIn.value=t<1?t:undefined
+      } else {
+        elapsed+=dt*props.speed
+        // 高倍速下上一段的末帧不能提前画出奥义的弹道。
+        if (elapsed>m.end && hasCutIn(moments[index+1]?.beat)) elapsed=m.end
+      }
+      if (startWindup && audible.value && b.label!=='灼烧') {
+        sound.windup(b.cue,(m.hit-elapsed)/props.speed,{side:b.side,part:b.part})
       }
       if (!struck && elapsed>=m.hit) {
         struck = true
@@ -142,7 +169,8 @@ defineExpose({play,stop})
     </div>
     <canvas v-if="job!==undefined" ref="actor" :width="width*2" :height="height*2" class="combat-actor" :class="{defeated}" aria-hidden="true"></canvas>
     <canvas ref="canvas" aria-hidden="true"></canvas>
-    <div v-if="caption" class="move-title" :class="{enemy:caption.side==='foe',strong:forceful(caption.cue)}">
+    <FinisherCutIn v-if="job!==undefined" :job="job" :progress="cutIn" :label="caption?.label"/>
+    <div v-if="caption && cutIn===undefined" class="move-title" :class="{enemy:caption.side==='foe',strong:forceful(caption.cue)}">
       <Art v-if="job!==undefined && caption.skill" :kind="skillIcon(job,caption.skill)"/>
       {{ caption.label }}<span v-if="(caption.part??0)>1"> ×{{ caption.part }}</span>
     </div>

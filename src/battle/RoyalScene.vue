@@ -3,35 +3,66 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { createVoice, VoiceLine } from '../chapter/voice'
 import { audible, sound, toggleAudio, unlockBattleAudio } from './audio'
 import { cuts, scenes, paintThrone, type RoyalCut } from './royal'
-import { eventDialogue } from '../chapter/content/dialogue'
+import { cueSheet, loadCaseArt, paintCase } from './caseStage'
+import { royalCue, throne } from './royalMusic'
+import { useMusicPlayer } from '../chapter/music'
+import type { Job } from '../chapter/model'
+import Portrait from '../chapter/Portrait.vue'
 import hallUrl from '../chapter/art/places/f10.webp'
 import posesUrl from './royal-poses.webp'
 
-const props=defineProps<{cut:RoyalCut;player:string;from?:number;broken?:boolean;preview?:boolean;voice?:ReturnType<typeof createVoice>}>()
+const props=defineProps<{cut:RoyalCut;player:string;job?:Job;from?:number;broken?:boolean;preview?:boolean;startPaused?:boolean;voice:ReturnType<typeof createVoice>}>()
 const emit=defineEmits<{done:[];back:[]}>()
 const root=ref<HTMLElement>(), canvas=ref<HTMLCanvasElement>()
 const cut=ref(props.cut)
 const current=computed(()=>scenes[cut.value])
-const intro=eventDialogue('f10.before')[0].lines
-const running=ref(!props.preview), paused=ref(false), ready=ref(false)
+const mapArt=loadCaseArt()
+const durations=ref<number[]>([])
+const sceneText=computed(()=>cueSheet(cut.value,durations.value))
+const running=ref(!props.preview), paused=ref(!!props.startPaused), ready=ref(false)
 const elapsed=ref(0), reel=ref(false)
 const hall=new Image(),sheet=new Image()
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
 const quiet=ref(reduce.matches)
 let raf=0, last=0, soundIndex=0, closed=false
-const titleVisible=computed(()=>ready.value && (!running.value || quiet.value || elapsed.value>=current.value.titleAt))
-const replying=ref(false)
-const quote=computed<VoiceLine|undefined>(()=>{
-  if (!running.value || !ready.value) return
-  if (cut.value==='entrance') return intro[replying.value?1:0]
-  if (cut.value==='shatter') return {speaker:'王座铠甲',words:'这面盾已经守了十七年。现在，轮到剑了。'}
-  if (cut.value==='decree') return {speaker:'王座铠甲',words:'奉第七十一代魔王令，守城，直至……'}
-  return {speaker:'空王座',words:props.broken?'你身上的断剑轻轻一震。铠甲把剑柄转向了你。':'礼剑的残影在掌中亮起。铠甲把剑柄转向了你。'}
+const offset=computed(()=>cut.value==='entrance'?0:current.value.length)
+const total=computed(()=>offset.value+sceneText.value.length)
+const onMap=computed(()=>running.value && offset.value>0 && elapsed.value>=offset.value)
+const titleVisible=computed(()=>ready.value && !onMap.value && (!running.value || quiet.value || paused.value && elapsed.value===0 || elapsed.value>=current.value.titleAt))
+const lineIndex=computed(()=>{
+  const position=elapsed.value-offset.value
+  const next=sceneText.value.starts.findIndex(t=>t>position)
+  return next<0?sceneText.value.lines.length-1:next-1
 })
-watch([quote,paused,()=>props.voice?.hidden.value],([line,hold,hidden])=>{
-  if (!props.voice || !line) return
-  if (hold || hidden) props.voice.stop()
-  else void props.voice.play(line)
+// 实战只上报镜头节拍，沿用章节播放器。独立预览才在这里播放音乐。
+const musicCue=computed(()=>{
+  const line=lineIndex.value
+  const sinceStrike=cut.value==='kneel' && line===4 ? elapsed.value-offset.value-sceneText.value.strikeAt : 0
+  return royalCue(cut.value,line,sinceStrike)
+})
+const musicPaused=computed(()=>paused.value || (cut.value==='entrance' && !ready.value))
+defineExpose({musicCue,musicPaused})
+if (props.preview) {
+  useMusicPlayer(()=>running.value ? throne : undefined,
+    ()=>audible.value && !musicPaused.value ? 30 : 0,props.voice.busy,()=>musicCue.value)
+}
+const quote=computed<VoiceLine|undefined>(()=>running.value && ready.value?sceneText.value.lines[lineIndex.value]:undefined)
+const portrait=computed(()=>quote.value?.speaker==='你'?'hero'+(props.job??1):quote.value?.speaker==='小穗'?'sui':'instructor')
+const expression=computed(()=>cut.value==='decree'&&[1,2,4].includes(lineIndex.value)?2:
+  cut.value==='shatter'&&lineIndex.value===4?1:3)
+function speak() {
+  const line=quote.value
+  if (line && !paused.value && !props.voice.hidden.value) void props.voice.play(line)
+}
+watch(quote,speak)
+// 首句立绘加载完毕时可能已暂停或切到后台。恢复时区分未开始、暂停中和已说完的台词。
+watch([paused,props.voice.hidden],([hold,hidden])=>{
+  if (hold || hidden) props.voice.hold(true)
+  else if (props.voice.busy.value) props.voice.hold(false)
+  else if (quote.value!==props.voice.finished.value) speak()
+},{flush:'sync'})
+watch(props.voice.duration,length=>{
+  if (length && props.voice.current.value===quote.value) durations.value[lineIndex.value]=length
 })
 
 function draw() {
@@ -42,6 +73,10 @@ function draw() {
   const w=Math.round(el.clientWidth*resolution),h=Math.round(el.clientHeight*resolution)
   if (!w || !h) return
   if (el.width!==w || el.height!==h) { el.width=w;el.height=h }
+  if(onMap.value) {
+    paintCase(c,mapArt,cut.value,elapsed.value-offset.value,sceneText.value,props.job??1,quiet.value)
+    return
+  }
   const from=props.from??Math.max(0,cuts.indexOf(cut.value)-1)
   paintThrone(c,hall,sheet,cut.value,elapsed.value,from,!!props.broken,quiet.value || !running.value)
 }
@@ -49,7 +84,7 @@ function play(next:RoyalCut,all=false) {
   sound.stop()
   unlockBattleAudio()
   cut.value=next
-  replying.value=false
+  durations.value=[]
   reel.value=all
   elapsed.value=0
   soundIndex=0
@@ -61,7 +96,7 @@ function play(next:RoyalCut,all=false) {
 function finish() {
   if (closed || !running.value) return
   cancelAnimationFrame(raf)
-  props.voice?.stop()
+  props.voice.stop()
   sound.stop()
   if (props.preview) {
     const next=cuts[cuts.indexOf(cut.value)+1]
@@ -77,18 +112,34 @@ function finish() {
 function tick(now:number) {
   if (closed || !running.value || paused.value || document.hidden) return
   const previous=elapsed.value
-  elapsed.value=Math.min(current.value.length,elapsed.value+Math.min(100,Math.max(0,now-last))/1000)
+  const line=lineIndex.value
+  const next=sceneText.value.starts[line+1]
+  const end=next===undefined?total.value:offset.value+next
+  const step=previous+Math.min(100,Math.max(0,now-last))/1000
+  // 每句单独等候已配音的音轨。字幕版按文字长度留出阅读时间。
+  if (!props.voice.busy.value || (props.voice.duration.value && step<end)) elapsed.value=Math.min(total.value,step)
   last=now
-  const {length,sounds}=current.value
+  const sounds=current.value.sounds
   while (soundIndex<sounds.length && elapsed.value>=sounds[soundIndex][0]) {
     const cue=sounds[soundIndex++][1]
     if (audible.value) sound.royal(cue)
   }
-  // 画面到点后保留最后一帧，上一句结束才接话，避免慢语速被镜头截断。
-  if (cut.value==='entrance' && !replying.value && elapsed.value>=2.83 && !props.voice?.busy.value) {
-    replying.value=true
-  } else if (elapsed.value>=length && !props.voice?.busy.value) { finish();return }
-  if (!quiet.value || previous===0) draw()
+  const at=(t:number)=>previous<offset.value+t && elapsed.value>=offset.value+t
+  const struck=cut.value==='kneel' && at(sceneText.value.strikeAt)
+  if (onMap.value && audible.value) {
+    const cue=sceneText.value.starts
+    if (cut.value==='shatter' && at(cue[3]+.67)) sound.royal('iron')
+    if (cut.value==='decree' && at(cue[9])) sound.royal('break')
+    if (cut.value==='decree' && at(cue[11]+1.45)) sound.royal('steel')
+    if (cut.value==='kneel') {
+      const impact=sceneText.value.strikeAt
+      if (struck) sound.royal('burst')
+      if (at(impact+.32)) sound.royal('fall')
+      if (at(impact+.66)) sound.royal('coin')
+    }
+  }
+  if (elapsed.value>=total.value && !props.voice.busy.value) { finish();return }
+  if (!quiet.value || previous===0 || line!==lineIndex.value || struck || previous<offset.value&&onMap.value) draw()
   raf=requestAnimationFrame(tick)
 }
 function resume() {
@@ -98,6 +149,8 @@ function resume() {
   raf=requestAnimationFrame(tick)
 }
 function pause() {
+  // 刷新恢复的演出靠这次手势唤醒语音，游戏音效可以单独关闭。
+  if (paused.value && props.voice.enabled.value) sound.unlock()
   paused.value=!paused.value
   if (paused.value) { cancelAnimationFrame(raf);sound.stop() }
   else { unlockBattleAudio();resume() }
@@ -124,7 +177,7 @@ onMounted(async()=>{
   hall.src=hallUrl
   sheet.src=posesUrl
   try {
-    await Promise.all([hall.decode(),sheet.decode()])
+    await Promise.all([hall,sheet,...Object.values(mapArt)].map(image=>image.decode()))
   } catch {
     // 资源加载失败时仍然把控制权交还战斗，不改战果。
     if (!closed) props.preview?emit('back'):finish()
@@ -137,6 +190,7 @@ onMounted(async()=>{
 })
 onBeforeUnmount(()=>{
   closed=true
+  if (props.voice.current.value===quote.value) props.voice.stop()
   cancelAnimationFrame(raf)
   window.removeEventListener('resize',draw)
   document.removeEventListener('visibilitychange',visibility)
@@ -146,15 +200,15 @@ onBeforeUnmount(()=>{
 </script>
 
 <template>
-  <section ref="root" class="royalScene" :class="[cut,{paused,idle:!running}]" tabindex="-1"
+  <section ref="root" class="royalScene" :class="[cut,{paused,idle:!running,onMap}]" tabindex="-1"
     role="dialog" aria-modal="true" :aria-label="'空王座 · '+current.name" @keydown="keyboard">
     <canvas ref="canvas" aria-hidden="true"></canvas>
     <div class="shade"></div>
     <div class="sceneBar">
       <button v-if="preview" class="return" @click="emit('back')">‹ 返回演示</button>
-      <span v-else>第十层　空王座</span>
+      <span v-else>第十层　{{onMap?current.name+'　/　'+current.title:'空王座'}}</span>
       <div>
-        <button aria-label="游戏音效" :aria-pressed="audible" @click="toggleAudio">{{ audible?'音效开':'音效关' }}</button>
+        <button :aria-label="preview?'演出声音':'游戏音效'" :aria-pressed="audible" @click="toggleAudio">{{ preview?'声音':'音效' }}{{ audible?'开':'关' }}</button>
         <template v-if="running">
           <button @click="pause">{{paused?'继续':'暂停'}}</button>
           <button @click="finish">跳过 <span aria-hidden="true">»</span></button>
@@ -164,7 +218,7 @@ onBeforeUnmount(()=>{
     <div v-if="titleVisible" :key="cut" class="royalHeading">
       <div class="sigil" aria-hidden="true">
         <svg viewBox="0 0 64 42" fill="currentColor">
-          <path d="M4 10l15 9 3-11 10 12L42 8l3 11 15-9-8 22H12zM13 35h38v3H13zM32 1l5 7-5 7-5-7z"/>
+          <g fill="none" stroke="currentColor" stroke-width="3.5"><circle cx="28" cy="16" r="12"/><path d="M36 25l13 13M22 16q0-6 6-6"/></g>
         </svg>
       </div>
       <p>{{current.kicker}}</p>
@@ -172,7 +226,8 @@ onBeforeUnmount(()=>{
       <div class="engraving" aria-hidden="true"><i></i></div>
     </div>
     <div v-if="quote" class="royalQuote" aria-live="polite">
-      <b>{{quote.speaker==='你'?player:quote.speaker}}</b><p>{{quote.words.replaceAll('{姓名}',()=>player)}}</p>
+      <Portrait v-if="onMap" :kind="portrait" :expression="expression"/>
+      <div><b>{{quote.speaker==='你'?player:quote.speaker}}</b><p>{{quote.words.replaceAll('{姓名}',()=>player)}}</p></div>
     </div>
     <div v-if="!running" class="royalChoices">
       <button class="playAll" :disabled="!ready" @click="play('entrance',true)">▶　播放全段</button>
@@ -180,7 +235,7 @@ onBeforeUnmount(()=>{
         <button v-for="s in cuts" :key="s" :disabled="!ready" @click="play(s)">{{scenes[s].name}}</button>
       </nav>
     </div>
-    <div v-else class="elapsed" aria-hidden="true"><i :style="{transform:'scaleX('+elapsed/current.length+')'}"></i></div>
+    <div v-else class="elapsed" aria-hidden="true"><i :style="{transform:'scaleX('+elapsed/total+')'}"></i></div>
   </section>
 </template>
 
@@ -254,5 +309,18 @@ onBeforeUnmount(()=>{
   .royalQuote p { font-size:15px }
   .royalChoices,.royalChoices nav { gap:5px }
   .royalChoices button,.royalChoices .playAll { padding:5px 10px;min-height:34px;font-size:13px;min-width:54px }
+}
+.onMap .shade { background:linear-gradient(#060416e3,transparent 23%,transparent 61%,#060313c2 83%,#060313f5) }
+.onMap .royalQuote {
+  width:min(91%,760px);left:50%;transform:translateX(-50%);background:linear-gradient(95deg,#181426ed,#201627ed);
+  border:1px solid #e9b57888;border-left:4px solid #ffb66e;display:flex;text-align:left;align-items:center;
+  border-radius:6px;gap:clamp(12px,2vw,22px);padding:9px clamp(12px,2vw,24px);min-height:96px;
+}
+.onMap .royalQuote .face { width:clamp(68px,min(12vw,12vh),112px);flex:none }
+.onMap .royalQuote p {font-size:clamp(16px,1.64vw,23px);line-height:1.55;text-wrap:pretty}
+@media (max-height:500px){
+  .onMap .royalQuote { min-height:56px;padding:4px 12px }
+  .onMap .royalQuote .face {width:55px}
+  .onMap .royalQuote p {font-size:14px}
 }
 </style>

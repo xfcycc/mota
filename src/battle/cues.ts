@@ -2,10 +2,14 @@ import type { Job, Skill } from '../chapter/model'
 import type { SoundCue } from './sound'
 
 const styles: Record<Job, Record<Exclude<Skill,'E'> | 'normal', SoundCue>> = {
-  0: { normal:'slash', A:'slash', B:'buff', C:'slash', D:'break', X:'thrust', Y:'backslash' },
-  1: { normal:'bolt', A:'bolt', B:'meteor', C:'buff', D:'charge', X:'charge', Y:'spark' },
-  2: { normal:'bolt', A:'curse', B:'heal', C:'heal', D:'buff', X:'judgment', Y:'holy' },
-  3: { normal:'slash', A:'buff', B:'ward', C:'bash', D:'buff', X:'judgment', Y:'ward' },
+  0: { normal:'slash', A:'slash', B:'buff', C:'slash', D:'break', X:'thrust', Y:'backslash',
+    F:'thrust',G:'buff',H:'break',I:'slash',U:'thrust',V:'backslash' },
+  1: { normal:'bolt', A:'bolt', B:'meteor', C:'buff', D:'charge', X:'charge', Y:'spark',
+    F:'spark',G:'ward',H:'meteor',I:'bolt',U:'bolt',V:'ward' },
+  2: { normal:'bolt', A:'curse', B:'heal', C:'heal', D:'buff', X:'judgment', Y:'holy',
+    F:'holy',G:'curse',H:'buff',I:'ward',U:'holy',V:'judgment' },
+  3: { normal:'slash', A:'buff', B:'ward', C:'bash', D:'buff', X:'judgment', Y:'ward',
+    F:'ward',G:'bash',H:'buff',I:'buff',U:'bash',V:'ward' },
 }
 
 /** 普攻的 key 为空。段号从 1 开始，即使前一刀被闪避也照常换手。 */

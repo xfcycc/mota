@@ -71,17 +71,17 @@ export function drawSpell(ctx: CanvasRenderingContext2D, cue: SoundCue, t: numbe
     }
   }
 
-  if (cue === 'bolt' || cue === 'meteor' || cue === 'frost' || cue === 'pet') {
-    const meteor = cue === 'meteor', pet = cue === 'pet', ice = cue === 'frost'
+  if (cue === 'bolt' || cue === 'meteor' || cue === 'frost' || cue === 'wolf') {
+    const meteor = cue === 'meteor', wolf = cue === 'wolf', ice = cue === 'frost'
     const [rim, core, size]: [string, string, number] = meteor ? ['#b33365','#ffb52b',19]
-      : pet ? ['#c56c0f','#ffed64',8]
+      : wolf ? ['#c56c0f','#ffed64',8]
       : ice ? ['#2854bc','#60f6ff',11] : ['#632dca','#e587ff',12]
     // 飞行轨迹和尾迹共用曲线，命中后尾巴向落点收拢。
     if (t < .24) {
       const head = Math.min(1, (1+t) ** 1.4)
       const tail = Math.max(0, head - (ice ? 1 : .5) * (1 - hit/.24))
       const x = (u: number) => (u-1) * (meteor ? 61 : distance-27)
-      const y = (u: number) => meteor ? (u-1)*99 : -(1-u)*(pet ? 34 : 8) - Math.sin(u*Math.PI)*(pet ? 38 : ice ? 2 : 19)
+      const y = (u: number) => meteor ? (u-1)*99 : -(1-u)*(wolf ? 34 : 8) - Math.sin(u*Math.PI)*(wolf ? 38 : ice ? 2 : 19)
       const trail = new Path2D()
       trail.moveTo(x(tail), y(tail))
       for (let i=1; i<=12; i++) {
@@ -98,7 +98,7 @@ export function drawSpell(ctx: CanvasRenderingContext2D, cue: SoundCue, t: numbe
       glow(x(head), y(head), s*1.85, core)
       mark(ice ? shard : star, x(head), y(head), s, white, rim, ice ? 1.57 : p*4)
     }
-    burst(meteor ? 54 : pet ? 23 : 35, rim, core)
+    burst(meteor ? 54 : wolf ? 23 : 35, rim, core)
     if (ice && t >= 0) {
       for (let i=-2; i<=2; i++) {
         const h = (31 - Math.abs(i)*4) * Math.min(1, .35 + hit*6)

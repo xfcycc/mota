@@ -40,7 +40,7 @@ function action(job:number,m:Moment,wind:number,back:number) {
     if (back<.35) return blend(hit,follow,back/.35)
     return blend(follow,end,(back-.35)/.65)
   }
-  if (cue==='pet' || cue==='victory') return base
+  if (cue==='wolf' || cue==='victory') return base
   if (job===0) {
     if (cue==='buff') return arc(stance([15,5,-60],[-12,4,223],-4,7),
       stance([28,11,-32],[-25,9,198],4,1,9,0,1),stance([24,14,4],[-22,15,160],3))
