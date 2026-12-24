@@ -19,10 +19,19 @@ export function enemyRank(o:Site) {
 
 const props: Record<string,string> = {
   'hall.L':'guildmistress','hall.E':'clerk','hall.R':'register','hall.S':'showSword',
-  'f1.A':'grill','f1.C':'copperCrown','f1.G':'guild','f1.I':'inn','f1.B':'bakery','f1.F':'smithy','f1.P':'palace',
-  'f1.Q':'herbalist','f1.N':'notice','f1.M':'scholar','f1.S':'statue','f1.a':'xiaoman','f1.b':'jarl',
+  'f1.A':'grill','f1.C':'case.crown','f1.G':'guild','f1.I':'inn','f1.B':'bakery','f1.F':'smithy','f1.P':'palace',
+  'f1.Q':'herbalist','f1.N':'notice','f1.M':'scholar','f1.S':'brokenStatue','f1.a':'xiaoman','f1.b':'jarl',
   'f1.m':'granny','f1.o':'angler','f1.s':'jelly','f1.H':'shop',
-  'inn.I':'hostess','inn.P':'kennel','inn.B':'register','inn.D':'bed','inn.C':'cat',
+  'f1.t':'sugarArtist','f1.l':'lamplighter','f1.d':'ferryman','f1.e':'streetLamp',
+  'f1.w':'gear.lamp',
+  'f1.V':'house','f1.T':'manual','f1.K':'shield','f1.J':'ruby','f1.Z':'pennants','f1.W':'bread',
+  'f1.j':'book','f1.v':'roses','f1.q':'potions','f1.k':'shield','f1.c':'bell','f1.h':'weapons',
+  'f1.u':'luggage','f1.r':'appleTree','f1.z':'pennants','f1.f':'face','f1.n':'chime','f1.y':'oak',
+  'f1.i':'florist','f1.g':'gardener','f1.p':'cadet','f1.x':'docker','f1.D':'drummer','f1.E':'courier','f1.L':'ranger',
+  'garden.A':'botanist','garden.T':'roses','stars.A':'stargazer','stars.T':'spyglass',
+  'lion.A':'officer','lion.T':'register','jewel.A':'gemcutter','jewel.T':'ruby',
+  'circus.A':'ringmaster','circus.T':'emptySafe','mill.A':'miller','mill.T':'bread',
+  'inn.I':'hostess','inn.B':'register','inn.D':'bed','inn.C':'cat',
   'bake.A':'baker','bake.S':'breadStand','bake.O':'oven',
   'shop.A':'smith','shop.C':'apprentice','shop.S':'weapons','shop.T':'forge',
   'black.A':'dealer','black.R':'safe',
@@ -33,20 +42,23 @@ const props: Record<string,string> = {
   'f7.J':'locker','f7.I':'clipboard','f8.O':'curator','f8.T':'down','f8.S':'exhibit',
   'f9.O':'stranger','f10.I':'stele','f10.T':'lectern','f10.L':'spyglass','f10.O':'chime',
 }
-export function enemyArt(o:Site) {
-  return 'foe.'+foeMap[siteKey(o)]
+export function enemyArt(o:Site,form=foeMap[siteKey(o)]) {
+  return o.role==='chief'?'chief.'+o.scene:'foe.'+form
 }
 
 export function siteArt(g:Run,o:Site) {
   const k=siteKey(o)
   if (hidden(g,o)) return k==='f3.R'?'sealed':k==='f8.T'?'gap':'crack'
   if (!residentPresent(g,k)) return k==='f3.J'?'helmet':'broom'
+  if (k==='f1.S' && g.victory) return 'flowerStatue'
+  if (k==='f1.N' && g.victory) return 'bulletin'
   if (k==='black.R' && g.bought.red) return 'emptySafe'
   if (k==='shop.K' && (g.bought.yellow??0)<2 && g.visited.includes('f5')) return 'yellow'
   if (k==='shop.K') return g.flags.power && !g.bought.blue?'blue':'keyStand'
   if (k==='f8.J' && !g.flags.latch) return 'window'
   if (mentorKeys.includes(k)) return mentorIcon(mentorKeys.indexOf(k))
-  if (o.kind==='switch') return (k==='f7.L' ? g.flags.power : g.flags.latch) ? 'powered':'power'
+  if (k==='f7.L') return g.flags.power?'powered':'breakers'
+  if (o.kind==='switch') return g.flags.latch?'powered':'power'
   if (props[k]) return props[k]
   if (isEnemy(o)) return enemyArt(o)
   if (isDoor(o)) return o.kind+'Door'
@@ -67,6 +79,7 @@ export function siteArt(g:Run,o:Site) {
 }
 /** 大地图的小物件减少金边与挂饰，保持实际落地尺寸。 */
 export function fieldArt(g:Run,o:Site) {
+  if (painted(o)) return ''
   if (o.kind==='npc' && mentorKeys.includes(siteKey(o))) return 'master'+mentorKeys.indexOf(siteKey(o))
   if (siteKey(o)==='f1.H' && !hidden(g,o)) return 'exit'
   if (o.kind==='gold') return 'mapCoin'
@@ -74,4 +87,10 @@ export function fieldArt(g:Run,o:Site) {
   if (o.kind==='key' && o.tag==='黄匙') return 'mapKey'
   if (o.scene==='f2' && o.kind==='equip') return 'hat'
   return siteArt(g,o)
+}
+
+/** 这些物件已包含在底图上，仍保留独立的调查、目标、标记与对话图标。 */
+export function painted(o:Site) {
+  if (o.scene==='f1') return o.kind==='building'||o.kind==='stairs'||(o.kind==='lore'&&!['N','S','e'].includes(o.code))
+  return ['home.T','home.H','home.M','home.C','inn.D','bake.O','shop.S','garden.T','stars.T','jewel.T','mill.T','f10.U'].includes(siteKey(o))
 }

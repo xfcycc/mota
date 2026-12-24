@@ -1,6 +1,7 @@
 import { chiefSites, chiefTitles, ranks, units, type Family, type Role } from './deployment'
 import { bottlePlacements } from './bottles'
 import { jobs } from './jobs'
+import { cityLanding, cityLines } from './city'
 
 /** 第一章手工地图。基础物件与守军使用同一套坐标。 */
 export type Kind = 'stairs' | 'yellow' | 'gem' | 'building' | 'npc' | 'story' | 'secret' | 'lore' | 'task' | 'service' | 'equip' | 'mob' | 'key' | 'gold' | 'chest' | 'heal' | 'skill' | 'hard' | 'elite' | 'gate' | 'blue' | 'switch' | 'red' | 'boss'
@@ -18,34 +19,8 @@ interface Layout {
 
 const layouts: Record<string, Layout> = {
   f1: {
-    id: 'F01', floor: 1, name: '魔王城', motto: '铜冠响了三声',
-    lines: [
-      '#########################',
-      '#########..#U#.######...#',
-      '#########......#....##..#',
-      '#########.#....Y.R..##..#',
-      '#########......#....#...#',
-      '#####P###......######...#',
-      '#..##...................#',
-      '#.........N.......#####.#',
-      '#.#####o.....~~...#####.#',
-      '#.#####..##..~~.s.F####.#',
-      '#.####B..##.......#####.#',
-      '#.#####...........H####.#',
-      '#..............a..#####.#',
-      '#........AC...S...Q####.#',
-      '#.#####...#....b..#####.#',
-      '#.#####...........#####.#',
-      '#.####I......###..M####.#',
-      '#.#####m..........#####.#',
-      '#.#####.................#',
-      '#........###G###........#',
-      '#.~~~~...#######..####..#',
-      '#.~~~~.#.#######..####..#',
-      '#.~~~~...#######..####..#',
-      '#........#######........#',
-      '#########################',
-    ],
+    id: 'F01', floor: 1, name: '魔王城', motto: '停战节的糖葫芦摊',
+    lines:cityLines,
     points: {
       U: ['north','stairs','2F','北门','f2.D',[6,12]],
       Y: ['depotDoor','yellow','黄门','旧库黄门'],
@@ -67,10 +42,79 @@ const layouts: Record<string, Layout> = {
       N: ['board','lore','告示','停战节告示'],
       m: ['granny','npc','玛莎','玛莎'],
       o: ['elder','npc','老莫','老莫'],
+      t: ['sugar','npc','糖画','糖画师小芽'],
+      l: ['lamps','npc','灯铺','补灯匠阿栎'],
+      d: ['ferryman','npc','渡口','摆渡人铁皮'],
+      e: ['lantern','lore','放灯','河灯台'],
+      w: ['well','lore','旧井','公会东边的旧井'],
+      V: ['garden','building','温室','琉璃温室','garden.X',[4,6]],
+      T: ['stars','building','观星塔','观星塔','stars.X',[4,6]],
+      K: ['lion','building','骑士营','金狮骑士营','lion.X',[4,6]],
+      J: ['jewel','building','宝石','宝石工坊','jewel.X',[4,6]],
+      Z: ['circus','building','戏团','星幕戏团','circus.X',[4,6]],
+      W: ['mill','building','磨坊','麦风磨坊','mill.X',[4,6]],
+      j: ['books','lore','书屋','紫藤书屋'],v: ['rose','lore','花亭','蔷薇亭'],
+      q: ['herbs','lore','药坊','青瓶药坊'],k: ['range','lore','靶场','演武场'],
+      c: ['clock','lore','钟楼','东街钟楼'],h: ['armor','lore','铸甲','铸甲铺'],
+      u: ['warehouse','lore','货栈','东港货栈'],r: ['apple','lore','小屋','苹果小屋'],
+      z: ['theatre','lore','剧场','太阳剧场'],f: ['mask','lore','面具','面具摊'],
+      n: ['chapel','lore','礼拜堂','林间礼拜堂'],y: ['tree','lore','古树','蓝叶古树'],
+      i: ['gardener','npc','阿萝','花匠阿萝'],g: ['keeper','npc','园丁','老园丁'],
+      p: ['knight','npc','见习','见习骑士'],x: ['loader','npc','搬运','卸货工'],
+      D: ['drummer','npc','鼓手','小鼓手'],E: ['carrier','npc','送面','送面人'],
+      L: ['ranger','npc','守林','守林人'],
+    },
+  },
+  garden: {
+    id:'F01.garden',floor:1,name:'琉璃温室',motto:'等花开的人',
+    lines:['#######','##.T.##','#.....#','#..A..#','##...##','##...##','###X###'],
+    points:{
+      X:['out','stairs','出口','蔷薇花园','f1.V',cityLanding('V')],
+      A:['student','npc','学徒','草木学徒'],T:['flowers','lore','花架','玻璃花房'],
+    },
+  },
+  stars: {
+    id:'F01.stars',floor:1,name:'观星塔',motto:'两条银河',
+    lines:['#######','##.T.##','#.....#','#...A.#','##...##','##...##','###X###'],
+    points:{
+      X:['out','stairs','出口','蔷薇花园','f1.T',cityLanding('T')],
+      A:['stargazer','npc','观星','观星人'],T:['telescope','lore','望远镜','黄铜望远镜'],
+    },
+  },
+  lion: {
+    id:'F01.lion',floor:1,name:'金狮骑士营',motto:'放假的骑士',
+    lines:['#######','#######','#.....#','#..A..#','##..T##','##...##','###X###'],
+    points:{
+      X:['out','stairs','出口','钟楼街','f1.K',cityLanding('K')],
+      A:['officer','npc','值日','值日官'],T:['log','lore','营务簿','营务簿'],
+    },
+  },
+  jewel: {
+    id:'F01.jewel',floor:1,name:'宝石工坊',motto:'石头里的蓝树',
+    lines:['#######','###T###','#.....#','#...A.#','##...##','##...##','###X###'],
+    points:{
+      X:['out','stairs','出口','钟楼街','f1.J',cityLanding('J')],
+      A:['lapidary','npc','切石','切石师'],T:['gems','lore','宝石','晶石柜'],
+    },
+  },
+  circus: {
+    id:'F01.circus',floor:1,name:'星幕戏团',motto:'谢幕时的星星',
+    lines:['#######','#######','#.....#','#.T.A.#','##...##','##...##','###X###'],
+    points:{
+      X:['out','stairs','出口','南街灯市','f1.Z',cityLanding('Z')],
+      A:['host','npc','报幕','报幕人'],T:['props','lore','道具','道具箱'],
+    },
+  },
+  mill: {
+    id:'F01.mill',floor:1,name:'麦风磨坊',motto:'第一袋细面',
+    lines:['#######','##T####','#.....#','#..A..#','##...##','##...##','###X###'],
+    points:{
+      X:['out','stairs','出口','麦风田野','f1.W',cityLanding('W')],
+      A:['miller','npc','磨坊','磨坊主'],T:['stone','lore','磨盘','石磨'],
     },
   },
   hall: {
-    id: 'F01.guild', floor: 1, name: '冒险者公会', motto: '谁来签收旧信',
+    id: 'F01.guild', floor: 1, name: '冒险者公会', motto: '侦探来补第一堂课',
     lines: [
       '#########',
       '####L####',
@@ -83,7 +127,7 @@ const layouts: Record<string, Layout> = {
       '####X####',
     ],
     points: {
-      X: ['out','stairs','出口','停战广场','f1.G',[13,19]],
+      X: ['out','stairs','出口','停战广场','f1.G',cityLanding('G')],
       A: ['blade','npc',jobs[0].mentor,jobs[0].mentor+' · 剑客导师'],
       B: ['arcane','npc',jobs[1].mentor,jobs[1].mentor+' · 魔法师导师'],
       C: ['light','npc',jobs[2].mentor,jobs[2].mentor+' · 牧师导师'],
@@ -102,13 +146,12 @@ const layouts: Record<string, Layout> = {
       '#.....#',
       '##...##',
       '#B....#',
-      '##I.P##',
+      '##I..##',
       '###X###',
     ],
     points: {
-      X: ['out','stairs','出口','麦灯巷','f1.I',[8,17]],
+      X: ['out','stairs','出口','麦灯巷','f1.I',cityLanding('I')],
       I: ['hostess','npc','梅露','梅露'],
-      P: ['pets','service','换伴','驿站'],
       B: ['book','lore','住客','登记簿'],
       D: ['bed','lore','客床','靠窗的床'],
       C: ['cat','lore','窗台','窗台'],
@@ -126,7 +169,7 @@ const layouts: Record<string, Layout> = {
       '###X###',
     ],
     points: {
-      X: ['out','stairs','出口','麦灯巷','f1.B',[8,11]],
+      X: ['out','stairs','出口','麦灯巷','f1.B',cityLanding('B')],
       A: ['baker','npc','阿禾','阿禾'],
       O: ['oven','lore','烤炉','烤炉'],
       S: ['food','service','面包','面包柜'],
@@ -144,7 +187,7 @@ const layouts: Record<string, Layout> = {
       '###X###',
     ],
     points: {
-      X: ['out','stairs','出口','旧商业街','f1.F',[18,10]],
+      X: ['out','stairs','出口','旧商业街','f1.F',cityLanding('F')],
       A: ['smith','npc','老巴','铁锤老巴'],
       K: ['keys','service','钥匙','军需钥匙架'],
       T: ['anvil','service','升阶','铁砧'],
@@ -162,13 +205,13 @@ const layouts: Record<string, Layout> = {
       '##X##',
     ],
     points: {
-      X: ['out','stairs','出口','断号墙砖','f1.H',[18,12]],
+      X: ['out','stairs','出口','断号墙砖','f1.H',cityLanding('H')],
       A: ['dealer','npc','军需','三只手先生'],
       R: ['safe','service','红匙','备用红钥匙匣'],
     },
   },
   home: {
-    id: 'F01.home', floor: 1, name: '王宫旧区', motto: '给长桌添一块板',
+    id: 'F01.home', floor: 1, name: '王宫旧区', motto: '事务所旧址 · 取证工作室',
     lines: [
       '#########',
       '####H####',
@@ -181,11 +224,11 @@ const layouts: Record<string, Layout> = {
       '####X####',
     ],
     points: {
-      X: ['out','stairs','出口','王宫前庭','f1.P',[6,7]],
+      X: ['out','stairs','出口','王宫前庭','f1.P',cityLanding('P')],
       H: ['seat','lore','旧椅','书房椅子'],
-      D: ['diary','lore','手记','前代手记'],
-      C: ['cabinet','lore','收藏','私人收藏'],
-      T: ['table','lore','长桌','宴会长桌'],
+      D: ['diary','lore','手记','侦探手记'],
+      C: ['cabinet','lore','物证','物证柜'],
+      T: ['table','lore','长桌','取证长桌'],
       W: ['cloak','lore','衣架','旧披风'],
       M: ['map','lore','地图','墙上地图'],
     },
@@ -208,7 +251,7 @@ const layouts: Record<string, Layout> = {
       '#############',
     ],
     points: {
-      D: ['down','stairs','1F','回北门','f1.U',[13,3]],
+      D: ['down','stairs','1F','回北门','f1.U',cityLanding('U')],
       H: ['cap','equip','军帽','旧军帽'],
       a: ['slimeA','mob','苔泥','苔泥怪·南营'],
       K: ['firstKey','key','黄匙','黄钥匙一'],
@@ -404,7 +447,7 @@ const layouts: Record<string, Layout> = {
     },
   },
   f7: {
-    id: 'F07', floor: 7, name: '配电室', motto: '先让一盏灯亮起来',
+    id: 'F07', floor: 7, name: '配电室', motto: '停了十七年的机器',
     lines: [
       '#############',
       '#E.I#..U#..R#',
@@ -565,7 +608,7 @@ const layouts: Record<string, Layout> = {
     },
   },
   f10: {
-    id: 'F10', floor: 10, name: '空王座', motto: '恭迎第七十二代魔王',
+    id: 'F10', floor: 10, name: '空王座', motto: '最后一间密室',
     lines: [
       '#############',
       '#####.U.#####',
@@ -586,7 +629,7 @@ const layouts: Record<string, Layout> = {
       I: ['tablet','lore','铭文','王座入口铭文'],
       L: ['light','lore','灯窗','望向魔王城的灯窗'],
       R: ['seal','red','红门','王座入口'],
-      T: ['roster','lore','名簿','继承名簿'],
+      T: ['roster','lore','名簿','授课名簿'],
       V: ['vault','stairs','宝库','下往黎明宝库','ring.X',[3,5]],
       O: ['bell','lore','铜铃','王座旁的铜铃'],
       B: ['boss','boss','王铠','空王座的铠甲'],

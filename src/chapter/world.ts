@@ -1,6 +1,6 @@
 import { chiefs, isDoor, locationName, scenes, siteAt, siteKey, sites, type Scene, type Site } from './content/tower'
 import { coins, foodDrops, gear, gems, items, loot, statText } from './content/items'
-import { earn, give, has, remember, remove, sample, streamSeed, taken, type Run, type KeyColor } from './model'
+import { awaitingLetter, earn, give, has, remember, remove, sample, streamSeed, taken, type Run, type KeyColor } from './model'
 import { acquire, grow, heal } from './inventory'
 import { lessonAt, takeMaterial } from './content/lessons'
 import { mentorKeys } from './content/jobs'
@@ -134,12 +134,15 @@ export function blocked(g:Run, o:Site) {
     return '上行通道由'+chief.title+'镇守，先击败守将'
   switch(siteKey(o)) {
     case 'hall.X': return g.job===null && g.preference===null ? '先和柜台的贝蒂聊聊你想学什么' : ''
-    case 'f1.U': return g.job===null?'先在城里找一位导师拜师':!has(g,'writ') ? '先去烧烤摊旁调查铜冠' : ''
-    case 'f1.P': return g.victory ? '' : '王宫旧区 · 屋主出远门了。'
+    case 'f1.U':
+      if (g.job===null) return '先在城里找一位导师拜师'
+      if (awaitingLetter(g)) return '先接过公会的纸鸟'
+      return has(g,'writ')?'':'先去烧烤摊旁调查铜冠'
+    case 'f1.P': return g.victory ? '' : '王宫旧区 · 工作室还贴着警备局的封条。'
     case 'f4.E': case 'f7.E': case 'f7.U': return g.flags.power ? '' : '停运中 · 请到七层配电室送电'
     case 'f8.J': case 'f9.J': return g.flags.latch ? '' : '门闩在遗址西台，从九层才能打开'
     case 'f10.V': return taken(g,'f10.R') ? '' : '从红门内侧回到九层'
-    case 'f10.U': return g.victory ? '' : '空王座的铠甲还在守望'
+    case 'f10.U': return g.victory ? '' : '王座铠甲挡住了北梯'
     default: return ''
   }
 }
@@ -207,18 +210,17 @@ export function fly(g:Run, key:string) {
 }
 export function remaining(g:Run, floor:number) {
   const counts:Record<string,number>={}
-  let health=0
   for (const k of g.visited) {
     const s=scenes[k]
     if (s.floor!==floor) continue
     for (const o of s.sites) {
       if (g.removed[o.id] || !isResource(o)) continue
       const title=o.kind==='chest'?'宝箱':o.tag
-      if (isBottle(o)) health+=bottleAmount(o)
       counts[title]=(counts[title]??0)+1
     }
   }
-  return Object.entries(counts).map(([label,n])=>label+' ×'+n+(label==='血瓶'?'（共 +'+health+'）':'')).join('　') || '已探索区域没有剩余资源'
+  const summary=Object.entries(counts).map(([label,n])=>label+' ×'+n).join('　')
+  return {bottles:counts['血瓶']??0,summary:summary || '无剩余资源'}
 }
 
 export function unlock(g:Run, o:Site) {
