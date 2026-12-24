@@ -11,13 +11,13 @@ function enemy(art:string, species:string, max:number, atk:number, mag:number, d
 const throneHealth=4900
 export const throneThresholds=[.7,.3] as const
 export const throneForms=['throne','shattered','last'] as const
-export const throneWatch={ name:'守望', supportRate:.5, power:[1,2,4] as const }
+export const throneWatch={ name:'守望', supportRate:.7, power:[1,2,3] as const }
 
-/** 守望只放大本阶段原有的四项属性，直接跨阶段、读档或重试均取同一套面板。 */
+/** 守望强化双攻和防御，速度沿用各阶段基础值。 */
 function royalEnemy(phase:0|1|2, atk:number, mag:number, def:number, speed:number,
   crit:number, block:number, pen:number, rotation:string, traits:string, hidden='') {
   const scale=throneWatch.power[phase]
-  return enemy('king','甲胄造物',throneHealth,atk*scale,mag*scale,def*scale,speed*scale,
+  return enemy('king','甲胄造物',throneHealth,atk*scale,mag*scale,def*scale,speed,
     crit,block,0,pen,100,rotation,traits,hidden)
 }
 
@@ -47,7 +47,7 @@ export const foes = {
   core: enemy('core','机械',770,12,86,40,78,5,0,0,10,40,'ALA','过载放电 · 蓄力法术，造成 235% 法攻伤害。'),
   herald: enemy('guard','甲胄造物',1190,124,0,68,85,5,30,0,0,40,'WA','撞盾、格挡反击。自身前两次行动结束前减伤 10%。'),
   echo: enemy('echo','幻影',1160,119,0,34,118,16,5,0,0,40,'DA','双斩 · 两段各 60% 物攻，暴击率较高。','回光 · 生命不高于 30% 时发动一次 180% 物攻斩击。'),
-  throne: royalEnemy(0,119,42,70,80,5,25,0,'WAX','重甲、撞盾与重斩。你的常规格挡率减半。守望 · 你的战中治疗、吸血和新获得的护盾减半。王铠每次转阶段，物攻、法攻、防御和速度的倍率翻倍。','最后的命令 · 蓄力释放 380% 法攻，可打断。'),
+  throne: royalEnemy(0,119,42,70,80,5,25,0,'WAX','你的常规格挡率减半。守望 · 治疗、吸血和护盾获取量降低 30%。','最后的命令 · 蓄力后造成 300% 法攻伤害，可打断。'),
   shattered: royalEnemy(1,133,56,40,105,10,10,0,'DA','铠甲破碎 · 双斩每段 75% 物攻。'),
   last: royalEnemy(2,168,84,25,100,15,0,15,'UA','最后的命令 · 盔甲下传出一道熟悉的声音。'),
 }
@@ -92,7 +92,7 @@ function deploy(o:Site) {
   if (stats.mag>stats.atk) stats.mag=strength
   else stats.atk=strength
   const gold=!o.reinforcement?base.gold:o.role==='chief'?18:o.role==='sentry'?7:weak?2:4
-  const traits=base.traits+(o.role==='sentry'||o.role==='chief'?' 破阵 · 常规格挡率减半，必定格挡仍有效。':'')
+  const traits=base.traits+(o.role==='sentry'||o.role==='chief'?' 破阵 · 常规格挡率减半。':'')
   return {...base,stats,gold,traits}
 }
 const stationed:Record<string,typeof foes[FoeId]>={}

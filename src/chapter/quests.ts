@@ -2,8 +2,8 @@ import { jobs, mentorKeys } from './content/jobs'
 import { preferences, residentSite, tour, whereabouts } from './content/outings'
 import { chiefs, siteKey } from './content/tower'
 import { floorHints } from './content/deployment'
-import { give, has, taken, type Run } from './model'
-import { completed, courses, type Lesson } from './content/lessons'
+import { awaitingLetter, give, has, taken, type Run } from './model'
+import { completed, courses, lessonSource, type Lesson } from './content/lessons'
 import { recordStory } from './content/dialogue'
 import { learn } from './inventory'
 
@@ -15,12 +15,13 @@ function canStudy(g:Run,item:Lesson) {
 export function training(g:Run) {
   const job=jobs[g.job!], all=courses[g.job!]
   const ready=all.filter(item=>canStudy(g,item))
-  const missing=all.filter(item=>!completed(g,item) && !has(g,item.id))
+  const missing=all.filter(item=>!item.id.startsWith('case') && !completed(g,item) && !has(g,item.id))
   const locked=has(g,'relic') && !g.flags.lesson
   const hint=ready.length?'带上'+ready.map(i=>i.name).join('、')+'。'+whereabouts(g,g.job!)+'。'
     : locked?'旧物先收好。去调查'+job.clue+'，再一起带给师父。'
-    : missing.length?'下一课的线索在'+missing[0].source+'。'
-    : '六堂课都练过了。已学三招，共获得 3 技能点。'
+    : missing.length?'下一课的线索在'+lessonSource(g,missing[0])+'。'
+    : all.every(item=>completed(g,item))?'基础课和六本奇案教材都学完了。'
+    : '六堂基础课已完成。十界奇案另有教材，拿到后再来找师父。'
   return {title:job.task,ready,missing,locked,hint}
 }
 
@@ -50,33 +51,44 @@ export function treasures(g:Run) {
   ].filter(t=>g.visited.includes(t.scene)).map(t=>({ ...t, found:taken(g,t.key) }))
 }
 
+// 沈鸢的内页与公示分开。小穗只在账本上记这笔欠款，战利品仍按战斗结果结算。
+export const caseReport = [
+  '陆长生遇害案　·　已结案。宁宁受控，解除嫌疑。姓名不进公报。',
+  '凶手为旧版《基础剑术》留存的勇者莱因哈特的教学人格。已在王座厅确认死亡。',
+  '对外通报　「旧军械库线路老化，已修复。」',
+  '小穗的账本　委托费 300，赔偿 327。老大，下回咱们从门走吧。还欠 27 枚金币呢。',
+]
+
 /** 首页只给一条当前进度提示，主线不会因为先拿钥匙、先送电而回退。 */
 export function story(g:Run) {
   const target=(title:string,note:string,...targets:string[])=>({title,note,targets})
   if (g.job===null) {
     const j=g.preference
-    if (j===null) return target('找贝蒂聊聊','柜台边的看板娘想知道你喜欢怎么战斗。','hall.E')
+    if (j===null) return target('公会柜台','找贝蒂。她替你约了几位外地老师。','hall.E')
     const clue=tour(g)[j].where+' · '+preferences[j].look
     return target('寻找'+jobs[j].mentor,(g.scene==='f1'?'':'出门去')+clue,
       g.scene==='f1'?mentorKeys[j]:g.scene+'.X')
   }
-  if (!has(g,'writ')) return g.scene==='hall' ? target('前往广场','已收到旧信，点南门出发。','hall.X')
-    : target('信上的冠印','点烧烤摊旁的铜冠，打开北门。','f1.C')
-  if (g.victory) return target('余烬之王','申诉仍须赴百层。可回旧宫，或在北梯远望襄阳。','f1.P')
+  if (awaitingLetter(g)) return g.relics.length
+    ? target('公会来信','点身旁的纸鸟，拆开随信的委托。')
+    : target('拜师礼','挑选一件遗物。')
+  if (!has(g,'writ')) return g.scene==='hall' ? target('前往广场','带上陆长生的遗嘱，从南门出去。','hall.X')
+    : target('重勘现场','去广场烤摊旁，检查倒扣的铜冠。','f1.C')
+  if (g.victory) return target('案卷已封存','回王宫旧区的工作室，或去北梯看看襄阳。','f1.P')
   const chief=chiefs[g.scene]
   if (chief && !g.removed[chief.id])
     return target('击败守将',floorHints[g.scene],siteKey(chief))
   if (!g.visited.includes('f4')) {
     if (g.scene==='f3') return target('旧城岗哨','正梯通南厅，黄门侧梯绕过守卫。')
     if (g.scene==='f2') return target('穿过北闸','黄钥匙可以留着，也可以回城取赤晶石。')
-    return target('出城','出北门穿过军营，去十楼找能代表王国的人。','f1.U')
+    return target('追查旧课本','凭封存令出北门，从废弃军营查起。','f1.U')
   }
   if (!g.flags.power) {
-    if (g.scene==='f7') return taken(g,'f7.F') ? target('恢复供电','扳下北侧电杆，别忘了蓝钥匙。','f7.L')
-      : target('配电室','击败炉心，打通货梯。','f7.F')
+    if (g.scene==='f7') return taken(g,'f7.F') ? target('恢复供电','扳下北侧电杆，让旧设备通电。别忘了蓝钥匙。','f7.L')
+      : target('配电室','击败炉心，接近配电杆。','f7.F')
     return target('停运的货梯','经箭阵和运货站，去 7F 恢复供电。')
   }
-  if (taken(g,'f10.R')) return target('空王座','直行挑战铠甲，西侧回梯通往宝库。','f10.B')
+  if (taken(g,'f10.R')) return target('最后一间密室','直行迎战铠甲。西侧回梯通往宝库。','f10.B')
   if (has(g,'red')) return target('走向王座','从藏馆穿过遗址，去 10F 开红门。','f10.R')
   if (taken(g,'f4.B') || has(g,'blue')) return target('王座红钥匙','在 4F 库房。也可以先去 8F 取剑。',taken(g,'f4.B')?'f4.R':'f4.B')
   if (!taken(g,'f7.B')) return target('库房钥匙','第一把蓝钥匙在 7F 货梯旁。','f7.B')

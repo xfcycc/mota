@@ -1,4 +1,4 @@
-import { earn, has, owns, give, remove, sample, streamSeed, type Run, type Skill, type Stats } from './model'
+import { earn, has, owns, give, remove, sample, type Run, type Skill, type Stats } from './model'
 import { isOrdinary, siteKey, sites, scenes, type Site } from './content/tower'
 import { furyBonus, hasRelic, relics, type RelicId } from './relics'
 import { affixesOf, affixes, blightReduction, type AffixId } from './affixes'
@@ -53,7 +53,7 @@ export interface Battle {
   enemyRound: number
   nextActive: number
   nextEnemy: number
-  /** 记录陨石术的主动槽。双重施法来自条件位，沿用条件技的 -1 槽号。 */
+  /** 居合或陨石的主动槽。双重施法来自条件位，槽号为 -1。 */
   casting: number | null
   enemyCast: string
   cooldown: Partial<Record<Skill,number>>
@@ -70,7 +70,7 @@ export interface Battle {
   lastSpell?: 'A'|'B'
   iron: number
   dawn: boolean
-  shields: { amount:number }[]
+  shields: { amount:number; sanctuary?:boolean }[]
   used: Record<string,number>
   random: number[]
   side: 'hero'|'foe'
@@ -123,8 +123,6 @@ export function beginBattle(g:Run, target:Site, item='', quick=false) {
   const key=siteKey(target), kind=foeMap[key], p=attributes(g)
   const enemy=enemyStats(g,target)
   const traits=affixesOf(g,target)
-  // 保持旧版首次挑战的六条随机序列。失败、读档和战报数量都不改变起点。
-  const seed=streamSeed(g.seed,target.id+'/0')
   const b:Battle={
     before:{storedCharge:g.storedCharge,prepared:g.prepared},
     target:key, kind, hp:enemy.max, armor:0, phase:0,
@@ -134,7 +132,8 @@ export function beginBattle(g:Run, target:Site, item='', quick=false) {
     enemyTime:100/enemy.speed, playerRound:0, enemyRound:0, nextActive:0, nextEnemy:0,
     casting:null,enemyCast:'',cooldown:{},charge:g.storedCharge,haste:0,shout:0,burn:0,buff:0,frost:0,weaken:0,fracture:0,
     posture:0,guard:false,iron:0,dawn:false,shields:[],used:{},
-    random:Array.from({length:6},(_,i)=>streamSeed(seed,'lane'+i)),
+    // 新挑战重新取样，战中续玩沿用已保存的六条序列。
+    random:Array.from(crypto.getRandomValues(new Uint32Array(6))),
     side:'hero',last:'双方就位',lines:[],
     report:{ target:key,affixes:traits,title:target.title,floor:scenes[g.scene].floor,outcome:'胜利',start:g.hp,end:0,enemyMax:enemy.max,
       actions:0,received:0,shielded:0,healed:0,damage:{},triggers:{},gold:0,quick,item },
@@ -156,14 +155,13 @@ export function beginBattle(g:Run, target:Site, item='', quick=false) {
     b.charge=Math.min(jobs[g.job].cap,b.charge+(opening==='spark'?1:2))
     count(b.report.triggers,relics[opening].name)
   }
-  if (g.pet==='stone') addShield(b,p,p.max*.04)
   if (hasRelic(g,'thorns') && addShield(b,p,p.max*.08)) count(b.report.triggers,relics.thorns.name)
   if (hasRelic(g,'keyring') && addShield(b,p,p.max*.08*Math.min(4,g.bag.yellow??0))) count(b.report.triggers,relics.keyring.name)
   if (item==='tonic') addShield(b,p,tonicShield)
   g.battle=b
 }
 
-type Attack = 'direct'|'extra'|'counter'|'pet'
+type Attack = 'direct'|'extra'|'counter'|'wolf'
 const fired = (b:Battle, key:string) => (b.used[key]??0)>0
 function count(tally:Record<string,number>, k:string, n=1) {
   tally[k]=(tally[k]??0)+n
@@ -190,7 +188,7 @@ export function advanceBattle(g:Run, beats?:Beat[]) {
   }
   const heroTurn=b.playerTime<=b.enemyTime+1e-9
   const time=heroTurn?b.playerTime:b.enemyTime
-  const enemyWait=()=>100/e.speed/(b.frost>b.enemyRound ? .75:1)*(hasTrait('frenzy') && b.hp<=e.max*.4 ? .75:1)
+  const enemyWait=()=>100/e.speed/(b.used.taunt>b.enemyRound?1.25:1)/(b.frost>b.enemyRound ? .75:1)*(hasTrait('frenzy') && b.hp<=e.max*.4 ? .75:1)
   const previousWait=enemyWait()
   const previousRate=attackRate(g,p.max)
   let retaliation=false, reflected=false, magicBonus=false, quickCharge=false
@@ -203,6 +201,7 @@ export function advanceBattle(g:Run, beats?:Beat[]) {
 
   function shield(amount:number,name?:string,skill?:Skill) {
     const gained=addShield(b,p,amount)
+    if (gained && job===2 && skill==='I') b.shields[b.shields.length-1].sanctuary=true
     if (gained) messages.push('护盾 +'+gained)
     if (gained || name) beats?.push({side:'hero',cue:'ward',label:name ?? '护盾',skill,shield:gained,charge:b.charge})
   }
@@ -216,6 +215,7 @@ export function advanceBattle(g:Run, beats?:Beat[]) {
   function spend(n=b.charge) {
     messages.push(jobs[job].resource+' −'+n)
     b.charge-=n
+    if (job===1 && level===maxPassive) shield(mainAttack()*n*20/100,jobs[job].passive)
     if (relic('tide')) relicShield('tide',p.max*.18)
     return n
   }
@@ -245,17 +245,17 @@ export function advanceBattle(g:Run, beats?:Beat[]) {
   }
   function divineHeal(amount:number,skill?:string) {
     const book=skill && owns(g,'off2') && once('off2')
-    return recover(amount*(100+grace.heal)/100*(book?1.3:1),skill??'恩典回春')
+    return recover(amount*(100+grace.heal)/100*(book?1.3:1)*(b.shields.some(s=>s.sanctuary)?1.3:1),skill??'恩典回春')
   }
   // 按实损累计不足一点的吸血。用本场实收扣额度，击杀段也能生效。
   function drain(lost:number,type:Attack) {
     const leech=type==='direct' && relic('leech')
-    const rate=(job===0 && level===maxPassive && type==='direct'?8
+    const rate=(job===0 && level===maxPassive && type==='direct'?10
       :job===3 && type==='counter'?guardPower(level).drain:0)+(leech?4:0)
     if (!rate || !lost) return 0
     const units=(b.used.fraction??0)+lost*rate
     b.used.fraction=units%100
-    const limit=Math.floor(p.max/10)-(b.used.drain??0)
+    const limit=job===0?Infinity:Math.floor(p.max/10)-(b.used.drain??0)
     const value=recover(Math.min(Math.floor(units/100),limit),'吸血')
     if (value) {
       count(b.used,'drain',value)
@@ -294,7 +294,7 @@ export function advanceBattle(g:Run, beats?:Beat[]) {
     }
     const focused=type==='direct' && relic('focus') && once('focus')
     if (focused) trigger(relics.focus.name)
-    const critical=focused || type!=='pet' && chance(p.crit,1)
+    const critical=focused || type!=='wolf' && chance(p.crit,1)
     const blocked=chance(e.block+(b.posture>b.enemyRound?30:0),5)
     const defense=foeDefense()*(1-Math.min(p.pen+pierce,70)/100)
     let damage=Math.max(1,raw*(1+bonus)*(critical?p.critDmg/100:1)*100/(100+defense))
@@ -415,15 +415,23 @@ export function advanceBattle(g:Run, beats?:Beat[]) {
   function receive(raw:number, magic:boolean, part:number, cue:Beat['cue'], counter=false, dot=false, source?:AffixId) {
     if (!alive()) return false
     const label=source?affixes[source].name:dot?'灼烧':counter?'敌方反击':b.last
-    if (!dot && chance(p.dodge,0)) {
+    const shadow=b.used.shadow>b.playerRound
+    const enhanced=!dot && b.used.evadeTokens>0
+    if (enhanced) b.used.evadeTokens--
+    if (!dot && chance(p.dodge+(enhanced?50:0)+(shadow?(mastery('G')?35:25):0),0)) {
       beats?.push({side:'foe',cue,label,part:part+1,missed:true})
       messages.push('闪避')
+      if (job===0) {
+        b.used.evaded=1
+        if (shadow && !counter) strike(mainAttack()*.8,'残影追击','extra','backslash')
+      }
       return false
     }
     const critical=!dot && chance(e.crit,4)
     const stance=job===3 && b.buff>b.playerRound ? (mastery('B')?16:12) : 0
     const guaranteed=b.guard
-    const blockRate=Math.min(70,p.block+stance)
+    const taunting=b.used.taunt>(heroTurn?b.enemyRound:b.enemyRound-1)
+    const blockRate=Math.min(70,p.block+stance+(taunting?(mastery('H')?28:20):0))
     // 基础格挡为零的职业也能用铆钉。闪避、反击和持续伤害不消耗首次格挡。
     const spikeBlock=!dot && !counter && relic('spike') && once('spikeBlock')
     const blocked=!dot && (spikeBlock || b.guard || b.used.oath>0 || chance(pressure?blockRate/2:blockRate,2))
@@ -451,6 +459,7 @@ export function advanceBattle(g:Run, beats?:Beat[]) {
     }
     if (part>0 && owns(g,'plate')) amount*=.85
     if (!dot && job===2 && b.buff>b.playerRound) amount*=1-(mastery('D') ? .2:.15)*blessing
+    if (!dot && b.used.vow>b.playerRound) amount*=mastery('I') ? .75 : .82
     if (amount && !dot && magic && owns(g,'lamp') && once('lamp')) amount*=.5
     if (amount && !dot && !magic && owns(g,'ticket') && once('ticket')) amount*=.8
     if (!dot && amount>0 && relic('padding') && once('padding')) {
@@ -501,6 +510,7 @@ export function advanceBattle(g:Run, beats?:Beat[]) {
       }
     }
     if (!dot && job===3) {
+      if (blocked) b.used.blocked=1
       const seal=blocked && owns(g,'seal3') && once('seal3')
       const shout=b.shout>0 && (counter?b.shout>b.enemyRound:b.shout>=b.enemyRound)
       gain(1+Number(shout)+Number(seal)+Number(guaranteed && mastery('Y')))
@@ -513,7 +523,7 @@ export function advanceBattle(g:Run, beats?:Beat[]) {
       if (blocked && !counter) {
         const extra=owns(g,'off3') && once('off3')
         trigger('防御反击')
-        strike((mainAttack()*.25+p.def*.3)*(extra?1.5:1),'防御反击','counter','counter')
+        strike((mainAttack()*.25+p.def*.3)*(extra?1.5:1)*(taunting?1.6:1),'防御反击','counter','counter')
       }
     }
     if (blocked && !counter && relic('spike') && alive()) {
@@ -532,6 +542,11 @@ export function advanceBattle(g:Run, beats?:Beat[]) {
     if (key==='E') return !fired(b,'barrier')
     if (key==='X') return b.charge>=jobs[job].finisherCost && (job!==1 || !!b.lastSpell)
     if (key==='Y') return job===1?['L','U'].includes(b.enemyCast):!!b.enemyCast
+    if (key==='U') return job===0?b.charge>=8:job===1?b.charge>=5:
+      b.charge>=2 && (job===2?g.hp<p.max*.65:fired(b,'blocked'))
+    if (key==='V') return job===0?fired(b,'evaded'):job===1?b.charge>=2 && g.hp<p.max*.5 && !b.shields.length:
+      job===2?b.charge>=2 && b.weaken>b.enemyRound:b.charge>=3 && g.hp<p.max*.35 && !fired(b,'lastStand')
+    if (job===2 && key==='H') return b.charge<jobs[job].cap && g.hp>1
     if (job===2 && (key==='B'||key==='C')) return g.hp<p.max && (key==='B'||b.charge>=3)
     return true
   }
@@ -541,7 +556,7 @@ export function advanceBattle(g:Run, beats?:Beat[]) {
       if (spareAction) return { key:null, slot:-1, releasing:false }
       const slot=b.casting
       b.casting=null
-      return { key:(slot===-1?'X':'B') as Skill, slot, releasing:true }
+      return { key:(job===0?'F':slot===-1?'X':'B') as Skill, slot, releasing:true }
     }
     if (!spareAction) {
       for (const key of row.slice(4)) if (key && usable(key)) return { key, slot:-1, releasing:false }
@@ -567,6 +582,7 @@ export function advanceBattle(g:Run, beats?:Beat[]) {
         if (!alive()) { b.last='灼烧';return }
       }
     }
+    if (!spareAction && b.used.starwall>=b.playerRound) shield(mainAttack()*potency*.2,'星界壁垒')
     if (!spareAction && job===3 && b.buff>=b.playerRound) {
       const value=recover(p.max*(mastery('B') ? .015:.01),'守城恢复')
       if (value) beats?.push({side:'hero',cue:'heal',label:'守城恢复',healed:value})
@@ -582,10 +598,15 @@ export function advanceBattle(g:Run, beats?:Beat[]) {
     reflected=false
     directLoss=0
     const {key,slot,releasing}=choose()
+    // 闪避和格挡只给下个正常行动的条件位一次机会，不把旧反应留到冷却结束。
+    if (!spareAction) {
+      if (b.used.evaded) b.used.evaded=0
+      if (b.used.blocked) b.used.blocked=0
+    }
     const skill=key ? skills[job][key] : null
     const echo=job===1 && key==='X'
     const spell=echo?b.lastSpell!:key
-    const charging=job===1 && spell==='B' && !releasing
+    const charging=!releasing && (job===1 && spell==='B' || job===0 && key==='F')
     const name=echo?skills[1].X.name+' · '+skills[1][spell!].name:skill?.name ?? '普通攻击'
     const active=!!key && isActive(key)
     const cast=(healed?:number)=>beats?.push({side:'hero',cue:heroCue(job,key),label:name,skill:key??undefined,healed,charge:b.charge})
@@ -600,7 +621,7 @@ export function advanceBattle(g:Run, beats?:Beat[]) {
     let restored=0
     if (job===2) {
       // 恩典在神术完成时回一笔，先按施放前存量计算消耗技能。
-      const spent=key==='C'||key==='X'?spend():0
+      const spent=key==='C'||key==='X'?spend():key==='U'||key==='V'?spend(2):0
       if (key) gain()
       if (key && !spent && relic('hymn')) {
         gain()
@@ -616,6 +637,26 @@ export function advanceBattle(g:Run, beats?:Beat[]) {
       if (key==='D') { b.buff=b.playerRound+4;messages.push('法攻与减伤提升');cast() }
       if (key==='X') blows=[a*(1+spent*(boost ? .9:.75))]
       if (key==='Y') { blows=[a*(boost?1.15:.9)];status='cut' }
+      if (key==='F') blows=[a*(boost?1.65:1.35)]
+      if (key==='G') { b.used.penance=4;messages.push('神圣灼烧 ×4');cast() }
+      if (key==='H') {
+        const cost=Math.min(g.hp-1,Math.ceil(g.hp*(boost ? .05 : .08)))
+        g.hp-=cost
+        b.report.received+=cost
+        messages.push('奉献 −'+cost)
+        gain(2)
+        beats?.push({side:'hero',cue:'buff',skill:key,label:name,damage:cost,charge:b.charge})
+      }
+      if (key==='I') shield(a*(boost?1.35:1.05),name,key)
+      if (key==='U') {
+        restored=divineHeal(a*(boost ? .95 : .75),name)
+        beats?.push({side:'hero',cue:'heal',skill:key,label:name,healed:restored,charge:b.charge})
+        blows=[a*(boost?1.85:1.5)]
+      }
+      if (key==='V') {
+        blows=[a*(boost?2.25:1.8),...Array(b.used.penance??0).fill(a*(mastery('G') ? .56 : .45))]
+        b.used.penance=0
+      }
     } else if (job===0) {
       if (!key) blows=Array(hands).fill(a*.55)
       if (key==='A') blows=Array(2*hands).fill(a*(boost ? .44:.38))
@@ -631,16 +672,29 @@ export function advanceBattle(g:Run, beats?:Beat[]) {
         blows=Array(12).fill(a*(boost ? .56:.48))
       }
       if (key==='Y') { blows=Array(hands).fill(a*(boost ? .6:.45));status='cut' }
+      if (key==='F') {
+        if (charging) {
+          b.casting=slot
+          messages.push('居合蓄力')
+          beats?.push({side:'hero',cue:'charge',label:'蓄力 · '+name,skill:key,charge:b.charge})
+        } else blows=[a*(boost?3.9:3.2)]
+      }
+      if (key==='G') { b.used.shadow=b.playerRound+3;messages.push('残影护身');cast() }
+      if (key==='H') blows=[a*(boost?1.95:1.65)*(b.hp>e.max*.7?1.6:1)]
+      if (key==='I') blows=Array(3).fill(a*(boost ? .5 : .42))
+      if (key==='U') { spend(8);blows=Array(5).fill(a*(boost ? .51 : .42)) }
+      if (key==='V') { gain(4);blows=[a*(boost?2.3:1.85)] }
     } else if (job===1) {
       // 重施从原招读取倍率与弹道。扣魔、冷却只在起手发生，蓄力结束才算施法完成。
       if (echo && !releasing) spend(jobs[job].finisherCost)
+      if (key==='U'||key==='V') spend(key==='U'?5:2)
       if (key && !echo && !charging) {
         gain()
         if (key==='A'||key==='B') b.lastSpell=key
       }
       const power=a*potency*(echo && boost?1.2:1)
       if (!key) blows=[a*.45]
-      if (spell==='A') blows=Array(3+star.bolts).fill(power*(mastery('A') ? .54:.46))
+      if (spell==='A') blows=Array(3+star.bolts).fill(power*(mastery('A')?star.masteredBolt:star.bolt)/100)
       if (spell==='B') {
         if (charging) {
           b.casting=slot
@@ -660,6 +714,28 @@ export function advanceBattle(g:Run, beats?:Beat[]) {
         shield(power*(boost?1.3:1)*(owns(g,'off1')?1.25:1),name,key)
       }
       if (key==='Y') { blows=[power*(boost?1.4:1)];status='cut' }
+      if (key==='F') { gain();blows=[power*(boost?1.5:1.2)] }
+      if (key==='G') { b.used.starwall=b.playerRound+3;shield(power*(boost?1.15:.9),name,key) }
+      if (key==='H') {
+        const cost=Math.floor(shieldTotal(b)/2)
+        let left=cost
+        while (left>0) {
+          const front=b.shields[0], paid=Math.min(left,front.amount)
+          front.amount-=paid
+          left-=paid
+          if (!front.amount) b.shields.shift()
+        }
+        messages.push('引爆护盾 '+cost)
+        if (cost) beats?.push({side:'hero',cue:'charge',label:name,skill:key,absorbed:cost,charge:b.charge})
+        blows=[power*(boost?1.55:1.25)+cost*1.6]
+      }
+      if (key==='I') {
+        blows=[power*(boost?1.45:1.2)]
+        if (b.shields.length) blows.push(power*(boost ? .95 : .75))
+        else shield(power*(boost ? .8 : .6),name,key)
+      }
+      if (key==='U') blows=Array(8).fill(power*(boost ? .55 : .45))
+      if (key==='V') shield(power*(boost?2.3:1.85),name,key)
     } else {
       if (!key) blows=[a]
       if (key==='A') { b.iron=b.enemyRound+4;messages.push('防御提高');cast() }
@@ -671,6 +747,12 @@ export function advanceBattle(g:Run, beats?:Beat[]) {
         blows=[a+p.def*spend()*(percent/100)]
       }
       if (key==='Y') { b.guard=true;messages.push('下次必定格挡');cast() }
+      if (key==='F') shield(p.def*(boost?2.25:1.8),name,key)
+      if (key==='G') blows=[a*.8+p.def*(boost?1.85:1.5)]
+      if (key==='H') { b.used.taunt=b.enemyRound+3;messages.push('敌方加速，格挡与反击增强');cast() }
+      if (key==='I') { gain(2);b.used.vow=b.playerRound+3;messages.push('誓约减伤');cast() }
+      if (key==='U') { spend(2);blows=[p.def*(boost?2.3:1.85)] }
+      if (key==='V') { spend(3);b.used.lastStand=1;shield(p.max*(boost ? .4 : .32),name,key) }
       if ((key==='A'||key==='B') && relic('oath')) {
         b.used.oath=2
         trigger(relics.oath.name)
@@ -696,19 +778,30 @@ export function advanceBattle(g:Run, beats?:Beat[]) {
     }
     if (active && !blows.length && !spareAction && relic('pendulum') && (b.used.pendulum??0)<2) extraRequests.add('pendulum')
     if (active && slot===3 && owns(g,'eleventh') && (b.used.eleventh??0)<3) extraRequests.add('eleventh')
-    let bonus=0, penetration=0
+    let bonus=0, penetration=job===0 && key==='F'?30:0
     if (blows.length && key) {
       if (job===2 && foes[b.kind].species==='不死') bonus+=.2
       if (active && b.dawn) { b.dawn=false;bonus+=.4 }
       if (releasing && owns(g,'seal1') && once('seal1')) penetration+=15
     }
-    const buildsCombo=job===0 && key!=='X'
+    const buildsCombo=job===0 && key!=='X' && key!=='U'
     let hits=0, landedPower=0
     for (const [i,value] of blows.entries()) {
       if (!alive()) return
       if (strike(value,name,'direct',heroCue(job,spell,i+1),bonus,penetration,i+1,buildsCombo,key??undefined)) {
         hits++
         landedPower+=value
+        if (job===0 && level===maxPassive) {
+          count(b.used,'bladeHits')
+          if (b.used.bladeHits%12===0) {
+            count(b.used,'evadeTokens')
+            trigger('强化闪避')
+          }
+        }
+        if (job===1 && star.bolts && (spell==='A'||key==='U')) {
+          count(b.used,'boltHits')
+          if (b.used.boltHits%6===0) gain()
+        }
         if (job===1 && spell==='A' && relic('prism')) {
           count(b.used,'prismHits')
           if (b.used.prismHits%3===0) {
@@ -720,7 +813,7 @@ export function advanceBattle(g:Run, beats?:Beat[]) {
       }
     }
     if (!alive()) return
-    // 镜返按整招原始刀段的实损结算一次，追击、反击和伙伴都不计入。
+    // 镜返按整招原始刀段的实损结算一次，追击、反击和幻狼都不计入。
     if (directLoss && hasTrait('reflect')) {
       counterTrait('reflect',.8)
       if (!alive()) return
@@ -736,13 +829,14 @@ export function advanceBattle(g:Run, beats?:Beat[]) {
       strike(restored*2,relics.chalice.name,'extra','judgment')
     }
     if (!hits) return
+    if (job===0 && key==='I') b.used.windcut=1
     if (status==='break') { b.fracture=b.enemyRound+3;messages.push('破甲') }
     if (status==='cut') { b.enemyCast='';messages.push('打断') }
     if ((status==='cut' || releasing) && owns(g,'gavel')) extraRequests.add('gavel')
-    const follow=(v:number,label:string,cue:Beat['cue']=heroCue(job,null),pet=false) => {
+    const follow=(v:number,label:string,cue:Beat['cue']=heroCue(job,null)) => {
       if (!alive()) return
       trigger(label)
-      strike(v,label,pet?'pet':'extra',cue)
+      strike(v,label,cue==='wolf'?'wolf':'extra',cue)
     }
     if (active && owns(g,'broken') && once('broken')) follow(a*.6,'王之残响')
     if (hits>=2 && owns(g,'roundTrip') && (b.used.roundTrip??0)<3) {
@@ -758,10 +852,6 @@ export function advanceBattle(g:Run, beats?:Beat[]) {
         follow(a*.45*(sharpened?1.5:1),'趁胜追击','pursuit')
         if (first && owns(g,'seal0')) magicBonus=true
       }
-    }
-    if (active && g.pet==='lamp' && (b.used.pet??0)<3) {
-      count(b.used,'pet')
-      follow(Math.max(p.atk,p.mag,a)*.3,'豆灯','pet',true)
     }
     // 以下效果只由原招触发，追加命中不派生下一轮。
     const power=Math.max(p.atk,p.mag)
@@ -779,11 +869,17 @@ export function advanceBattle(g:Run, beats?:Beat[]) {
       const feathers=Math.min(4,Math.floor(g.gold/80))
       for (let i=0;i<feathers && alive();i++) follow(power*.8,relics.purse.name,'pursuit')
     }
-    if (relic('wolf')) follow(power*(g.pet ? .9:.5),relics.wolf.name,'pet',true)
+    if (relic('wolf')) follow(power*.7,relics.wolf.name,'wolf')
   }
 
   function playFoe() {
     b.enemyRound++
+    if (b.used.penance>0) {
+      b.used.penance--
+      b.last='神圣灼烧'
+      strike(mainAttack()*(mastery('G') ? .56 : .45),b.last,'extra','holy',foes[b.kind].species==='不死' ? .2 : 0,0,1,false,'G')
+      if (!alive()) return
+    }
     if (hasTrait('regen') && (b.enemyRound===3 || b.enemyRound===6)) healEnemy(e.max*.05,'regen')
     if (hasTrait('spring') && b.enemyRound%2===0 && b.enemyRound<=6) healEnemy(e.max*.08,'spring')
     if (hasTrait('siphon') && (b.enemyRound===2 || b.enemyRound===4) && b.charge) {
@@ -828,7 +924,7 @@ export function advanceBattle(g:Run, beats?:Beat[]) {
       messages.push('敌方护盾 +'+b.armor)
       return
     }
-    const factor:Record<string,number>={ A:1,W:1.05,X:1.25,D:b.kind==='shattered' ? .75:.6,F:1,Y:1.15,G:2.3,L:2.35,M:2.2,U:3.8,V:1.8,Z:1.75 }
+    const factor:Record<string,number>={ A:1,W:1.05,X:1.25,D:b.kind==='shattered' ? .75:.6,F:1,Y:1.15,G:2.3,L:2.35,M:2.2,U:3,V:1.8,Z:1.75 }
     // 蓄力起手和纯防御不计为攻击。双斩的两段共用一次攻击序号。
     count(b.used,'attacks')
     const attacks=b.used.attacks
@@ -897,11 +993,13 @@ export function advanceBattle(g:Run, beats?:Beat[]) {
   if (heroTurn) {
     if (previousRate>1) trigger(relics.fury.name)
     const boost=job===0 ? (1+(b.used.tempo??0)*.02)*(b.buff>b.playerRound?(mastery('B')?1.4:1.3):1) : 1
-    const castTime=job===1 && b.casting!==null ? (100-star.haste)/100*(quickCharge ? .6:1) : 1
+    const echoTime=b.casting===-1 && star.meteor ? .5:1
+    const castTime=job===1 && b.casting!==null ? (100-star.haste)/100*(quickCharge ? .6:1)*echoTime : 1
     const quick=job===1 && b.haste>b.playerRound ? 1-(mastery('D') ? .4:.3)*potency:1
     const delay=b.playerRound===1 ? (owns(g,'tracks') ? .85:1)*(relic('boots') ? .8:1) : 1
     const slow=alive()?slowFactor(b):1
-    b.playerTime=time+100/p.speed/boost/rate*delay*slow*castTime*quick*(magicBonus ? .85:1)
+    b.playerTime=time+100/p.speed/boost/rate*delay*slow*castTime*quick*(magicBonus ? .85:1)*(b.used.windcut ? .75 : 1)
+    if (b.used.windcut) b.used.windcut=0
     // 速度或阶段改变只换算剩下的等待时间，不把对方的进度清零。
     b.enemyTime=time+Math.max(0,b.enemyTime-time)*enemyWait()/previousWait
   } else {
@@ -974,7 +1072,7 @@ function settleBattle(g:Run,b:Battle,o:Site) {
       give(g,'stone')
       give(g,'pass')
       acquire(g,'seal'+g.job)
-      g.lastMessage='余烬之王 · 已继位'
+      g.lastMessage='密件 001 · 已结案'
     }
   } else {
     r.outcome='僵持'

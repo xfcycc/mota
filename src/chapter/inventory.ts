@@ -1,5 +1,5 @@
-import { attributeKeys, earn, give, has, remember, wearSlots, type Allocation, type Job, type Run, type Skill, type Slot, type Stats } from './model'
-import { adventureProgress, defaultPreset, defaultSpellPaths, dualPower, guardPower, initialSkills, isActive, jobs, maxPassive, pets, presetNames, skills } from './content/jobs'
+import { attributeKeys, earn, give, has, remember, signName, wearSlots, type Allocation, type Job, type Run, type Skill, type Slot, type Stats } from './model'
+import { adventureProgress, defaultPreset, defaultSpellPaths, dualPower, guardPower, initialSkills, isActive, jobs, maxPassive, presetNames, skills } from './content/jobs'
 import { gear, items, prices, statKeys, statText, stock } from './content/items'
 import { hasRelic } from './relics'
 
@@ -137,12 +137,11 @@ export function learn(g: Run, k: Skill) {
 export function apprentice(g: Run, j: Job, name: string) {
   if (g.job !== null) return
   g.job = j
-  g.name = name.trim().slice(0,12) || '旅人'
+  signName(g,name)
   g.equipped = startingGear(j)
   g.gear = Object.values(g.equipped)
   g.hp = attributes(g).max
   give(g,'token')
-  give(g,'letter')
   g.presets = presetNames.map(() => Array(6).fill(null))
   if (j===1) g.spellPaths=defaultSpellPaths()
   for (const k of initialSkills(j)) learn(g,k)
@@ -216,11 +215,6 @@ export function rest(g: Run) {
   g.gold -= price
   const restored = heal(g,attributes(g).max)
   return '安睡一晚 · 生命 +' + restored
-}
-export function companion(g: Run, id: Run['pet']) {
-  if (id && !g.pets.includes(id)) return ''
-  g.pet = id
-  return id ? pets[id].name + ' 加入旅途' : '伙伴在驿站休息'
 }
 
 export function offer(g: Run, id: string) {

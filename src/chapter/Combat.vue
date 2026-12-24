@@ -10,7 +10,7 @@ import { experienceFor, foeOf, foeMap, foes, phases, throneForms, throneThreshol
 import { levelReward } from './inventory'
 import { isEnemy, isOrdinary, sites, siteKey, type Site } from './content/tower'
 import { battleItems, items, statKeys, statNames, tonicShield } from './content/items'
-import { pathLabels, presetNames, skills, pets } from './content/jobs'
+import { pathLabels, presetNames, skills, skillText } from './content/jobs'
 import { enemyStats, growthReward, rewardFor } from './combat'
 import { inAura, threats } from './world'
 import { affixesOf } from './affixes'
@@ -21,9 +21,10 @@ import { jobIcon, skillIcon } from './icons'
 import { enemyArt, enemyRank } from './visuals'
 const {
   run:g,panel,stats,enemyId,item,inspectEnemy,open,close,at,preparing,challenge,fight:b,paused,
-  prefs,job,book,scene,commit,stage,bars,battleImpact,playing,scouting,toggleScouting,
+  prefs,job,book,scene,commit,stage,bars,battleImpact,playing,scouting,toggleScouting,scouted,
 }=useSession()
 const entry=computed(()=>sites[enemyId.value])
+const identified=computed(()=>scouted(enemyId.value))
 const canAnimate=typeof Path2D==='function' && typeof Image==='function' && typeof window.matchMedia==='function'
 const foe=computed(()=>foeOf(entry.value))
 const profile=computed(()=>enemyStats(g.value,entry.value,panel.value==='battle'?b.value?.kind:undefined))
@@ -51,7 +52,7 @@ function priority(o:Site) {
 }
 const here=computed(()=>scene.value.sites.filter(o=>isEnemy(o)&&!g.value.removed[o.id])
   .sort((a,b)=>priority(a)-priority(b)||a.pos-b.pos)
-  .map(o=>({o,p:enemyStats(g.value,o),traits:affixesOf(g.value,o),reward:growthReward(o)?.label,col:o.pos%scene.value.width+1,row:Math.floor(o.pos/scene.value.width)+1})))
+  .map(o=>({o,id:siteKey(o),col:o.pos%scene.value.width+1,row:Math.floor(o.pos/scene.value.width)+1})))
 const selectedRecord=ref(g.value.pending==='defeat'?0:-1)
 const role=computed(()=>g.value.job!)
 const statuses=computed(()=>{
@@ -66,7 +67,14 @@ const statuses=computed(()=>{
   if (state.iron>state.enemyRound) labels.push('铁壁防御')
   if (state.haste>state.playerRound) labels.push('疾速咏唱')
   if (state.guard) labels.push('绝对防御')
-  if (state.lastSpell) labels.push('上次法术 · '+skills[1][state.lastSpell].name)
+  if (state.used.evadeTokens) labels.push('强化闪避 ×'+state.used.evadeTokens)
+  if (state.used.shadow>state.playerRound) labels.push('残影步')
+  if (state.used.starwall>state.playerRound) labels.push('星界壁垒')
+  if (state.used.taunt>state.enemyRound) labels.push('挑衅')
+  if (state.used.vow>state.playerRound) labels.push('骑士誓约')
+  if (state.used.penance) labels.push('神圣灼烧 ×'+state.used.penance)
+  if (state.shields.some(s=>s.sanctuary)) labels.push('神圣庇护')
+  if (state.lastSpell) labels.push('可重施 · '+skills[1][state.lastSpell].name)
   if (state.dawn) labels.push('破晓')
   if (state.used.oath) labels.push('必定格挡 ×'+state.used.oath)
   if (state.used.temper) labels.push('百炼 · 减伤 '+state.used.temper*3+'%')
@@ -92,6 +100,7 @@ const slots=computed(()=>g.value.presets[g.value.preset].map((key,index)=>{
 function cooldown(key:Skill) {
   const state=b.value!
   if (key==='E' && state.used.barrier) return '已用'
+  if (key==='V' && state.used.lastStand) return '已用'
   return Math.max(0,(state.cooldown[key]??0)-state.playerRound-1)
 }
 const action=computed(()=>{
@@ -110,57 +119,56 @@ const currentRelics=computed(()=>g.value.relics.map(id=>{
   <template v-if="panel==='manual'">
     <p class="subtle">{{ scene.name }} · {{ here.length }} 个在场目标</p>
     <div class="entryGrid">
-      <button v-for="{o,p,traits,reward,col,row} in here" :key="o.id" class="entry itemLine" @click="inspectEnemy(siteKey(o))">
+      <button v-for="{o,id,col,row} in here" :key="o.id" class="entry itemLine" :disabled="!scouted(id)" @click="inspectEnemy(id)">
         <Art :kind="enemyArt(o)"/>
         <div>
-          <small><i v-if="o.role" aria-hidden="true" :class="['rankMark',o.role]"></i>{{ enemyRank(o) }} · {{ foeOf(o).species }}　{{ col }} 列 {{ row }} 行 {{ inAura(g,o)?'· 军旗强化':'' }}</small>
-          <h3>{{ o.title }}</h3><p>生命 {{ p.max }} · 攻 {{ Math.floor(Math.max(p.atk,p.mag)) }} · 防 {{ Math.floor(p.def) }}</p>
-          <p v-if="foeMap[siteKey(o)]==='throne'" class="rank4">专属 · {{ throneWatch.name }}　治疗与护盾减半，转阶段强化</p>
-          <AffixList :ids="traits" compact/>
-          <small class="reward">金币 +{{ rewardFor(o) }}　历练 +{{ experienceFor(o) }}<span v-if="reward">　{{ reward }}</span></small>
+          <h3>{{ o.title }}</h3>
+          <small>{{ col }} 列 {{ row }} 行　{{ scouted(id)?'查看情报 ›':'未探查' }}</small>
         </div>
       </button>
     </div>
     <div class="centerPiece" v-if="!here.length"><Art kind="book"/><p>这里很安静。</p></div>
   </template>
   <template v-else-if="panel==='enemy'">
-    <div class="speaker">
-      <Art :kind="enemyArt(entry)"/>
-      <div>
-        <small><i v-if="entry.role" aria-hidden="true" :class="['rankMark',entry.role]"></i>{{ enemyRank(entry) }} · {{ foe.species }}</small>
-        <h3>金币 +{{ rewardFor(entry) }}　历练 +{{ experience }}</h3>
-        <p v-if="promotion" class="reward">获胜升至 {{ promotion.level }} 级<br>
-          <span class="levelPreview">{{ promotion.label }}</span>　<span class="levelPreview">自由属性点 +{{ promotion.points }}</span>
-        </p>
-        <p v-if="entry.role==='chief'">上楼前需击败本层守将。</p>
-        <p v-if="entry.kind==='boss'">界石、余烬王印与魔王继承权</p>
-        <p v-if="growth" class="reward">{{ growth }}</p>
-        <p>{{ foe.traits }}</p>
+    <template v-if="identified">
+      <div class="speaker">
+        <Art :kind="enemyArt(entry)"/>
+        <div>
+          <small><i v-if="entry.role" aria-hidden="true" :class="['rankMark',entry.role]"></i>{{ enemyRank(entry) }} · {{ foe.species }}</small>
+          <h3>金币 +{{ rewardFor(entry) }}　历练 +{{ experience }}</h3>
+          <p v-if="promotion" class="reward">获胜升至 {{ promotion.level }} 级<br>
+            <span class="levelPreview">{{ promotion.label }}</span>　<span class="levelPreview">自由属性点 +{{ promotion.points }}</span>
+          </p>
+          <p v-if="entry.role==='chief'">上楼前需击败本层守将。</p>
+          <p v-if="entry.kind==='boss'">界石、职业封缄印与结案回执</p>
+          <p v-if="growth" class="reward">{{ growth }}</p>
+          <p>{{ foe.traits }}</p>
+        </div>
       </div>
-    </div>
-    <details v-if="foeMap[enemyId]==='throne'" class="entry watchPanel">
-      <summary>{{ throneWatch.name }} · 三阶段属性　×{{ throneWatch.power.join(' → ×') }}</summary>
-      <table>
-        <thead><tr><th>阶段</th><th>物攻</th><th>法攻</th><th>防御</th><th>速度</th></tr></thead>
-        <tbody>
-          <tr v-for="stage in royalStages" :key="stage.name">
-            <th>{{ stage.name }} ×{{ stage.power }}<small>{{ stage.threshold }}</small></th>
-            <td>{{ stage.stats.atk }}</td><td>{{ stage.stats.mag }}</td><td>{{ stage.stats.def }}</td><td>{{ stage.stats.speed }}</td>
-          </tr>
-        </tbody>
-      </table>
-      <p>整招结算后才转阶段。可以直接斩杀，跨过两道血线则直接进入四倍阶段。</p>
-    </details>
-    <AffixList :ids="traits"/>
-    <div v-if="inAura(g,entry)" class="warning">军旗 · 双攻和防御提高 10%，已计入面板</div>
-    <div class="statGrid enemyStats">
-      <div v-for="k in statKeys" :key="k"><small>{{ k==='max'?'生命':statNames[k] }}</small><b>{{ Math.floor(profile[k]) }}{{ attrs(k) }}</b></div>
-    </div>
-    <p v-for="a in abilities" :key="a" class="subtle">{{ a }}</p>
-    <p v-if="foe.hidden" class="prose">{{ known?foe.hidden:'特殊能力 · ？？？' }}</p>
+      <details v-if="foeMap[enemyId]==='throne'" class="entry watchPanel">
+        <summary>{{ throneWatch.name }} · 双攻与防御</summary>
+        <table>
+          <thead><tr><th>阶段</th><th>物攻</th><th>法攻</th><th>防御</th><th>速度</th></tr></thead>
+          <tbody>
+            <tr v-for="stage in royalStages" :key="stage.name">
+              <th>{{ stage.name }} ×{{ stage.power }}<small>{{ stage.threshold }}</small></th>
+              <td>{{ stage.stats.atk }}</td><td>{{ stage.stats.mag }}</td><td>{{ stage.stats.def }}</td><td>{{ stage.stats.speed }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </details>
+      <AffixList :ids="traits"/>
+      <div v-if="inAura(g,entry)" class="warning">军旗 · 双攻和防御提高 10%，已计入面板</div>
+      <div class="statGrid enemyStats">
+        <div v-for="k in statKeys" :key="k"><small>{{ k==='max'?'生命':statNames[k] }}</small><b>{{ Math.floor(profile[k]) }}{{ attrs(k) }}</b></div>
+      </div>
+      <p v-for="a in abilities" :key="a" class="subtle">{{ a }}</p>
+      <p v-if="foe.hidden" class="prose">{{ known?foe.hidden:'特殊能力 · ？？？' }}</p>
+    </template>
+    <div v-else class="itemLine"><Art :kind="enemyArt(entry)"/><small>未探查</small></div>
     <template v-if="preparing && at(entry)">
       <div class="entry">
-        <div class="between"><b>{{ job.title }}　{{ g.hp }}/{{ stats.max }}</b><small>{{ g.pet?pets[g.pet].name:'未带伙伴' }}</small></div>
+        <b>{{ job.title }}　{{ g.hp }}/{{ stats.max }}</b>
         <details v-if="g.relics.length" class="subtle">
           <summary>遗物 · {{ g.relics.map(id=>relics[id].name).join('、') }}<span v-if="g.storedCharge">　{{ job.resource }} +{{ g.storedCharge }}</span></summary>
           <p v-for="id in g.relics" :key="id"><Art :kind="relics[id].icon"/> <b>{{ relics[id].name }}</b>　{{ relics[id].effect }}
@@ -174,12 +182,12 @@ const currentRelics=computed(()=>g.value.relics.map(id=>{
         <p>{{ g.presets[g.preset].slice(0,4).map(k=>k?skills[role][k].name:'·').join(' → ') }}</p>
         <small>条件 · {{ g.presets[g.preset].slice(4).map(k=>k?skills[role][k].name:'空位').join(' → ') }}</small>
         <div class="actions">
-          <button v-for="(name,t) in {skills:'技能',gear:'装备',bag:'补给',pets:'伙伴'}" :key="t" class="small btn" @click="open(t,true)">{{ name }}</button>
+          <button v-for="(name,t) in {skills:'技能',gear:'装备',bag:'补给'}" :key="t" class="small btn" @click="open(t,true)">{{ name }}</button>
         </div>
         <label v-if="resources.length" class="itemSelect">战斗道具
           <select v-model="item"><option value="">不使用</option><option v-for="id in resources" :key="id" :value="id">{{ items[id].name }} ×{{ g.bag[id] }}</option></select>
         </label>
-        <small v-if="item"><template v-if="item==='tonic' && foeMap[enemyId]==='throne'">受守望影响，开战获得 {{ Math.floor(tonicShield*throneWatch.supportRate) }} 护盾，不产生恩典。</template><template v-else>{{ items[item].note }}</template> 开战时扣除一件，战败或僵持后返还。</small>
+        <small v-if="item"><template v-if="identified && item==='tonic' && foeMap[enemyId]==='throne'">开战获得 {{ Math.floor(tonicShield*throneWatch.supportRate) }} 护盾。</template><template v-else>{{ items[item].note }}</template> 战败或僵持时返还。</small>
       </div>
       <div class="actions stickyActions"><button class="btn" @click="close">返回</button><button class="primary" @click="challenge(entry,isOrdinary(entry) && prefs.quick)">开始战斗</button></div>
     </template>
@@ -191,18 +199,18 @@ const currentRelics=computed(()=>g.value.relics.map(id=>{
   </template>
 
   <template v-else-if="panel==='battle' && b">
-    <DuelMeters :hero="g.name" :job="role" :foe="entry.title" :enemy="b.kind"
-      :royal-phase="b.target==='f10.B'?b.phase:undefined"
+    <DuelMeters :hero="g.name" :job="role" :foe="entry.kind==='boss' && b.phase>0?'莱因哈特':entry.title" :enemy="enemyArt(entry,b.kind)"
+      :conceal-foe="!identified" :royal-phase="identified && b.target==='f10.B'?b.phase:undefined"
       :hp="bars.hero" :max="stats.max" :opponent="bars.foe" :foe-max="profile.max"
       :shield="bars.shield" :armor="bars.armor" :charging="b.casting!==null" :incoming="!!b.enemyCast"/>
-    <BattleStage v-if="canAnimate" v-show="!paused || !b.report.affixes.length" ref="stage" :speed="prefs.speed" :paused="paused" :job="role"
+    <BattleStage v-if="canAnimate" v-show="!paused || !identified || !b.report.affixes.length" ref="stage" :speed="prefs.speed" :paused="paused" :job="role"
       :class="{'ruinedHall':b.kind==='shattered','burningHall':b.kind==='last','royalCast':b.enemyCast==='U'}"
       :defeated="!bars.hero" @windup="motion=$event" @impact="battleImpact">
       <template #hero><Art :kind="'combat'+role"/></template>
-      <template #foe="{frame}"><FoeSprite :kind="b.kind" :frame="frame" :defeated="!bars.foe"/></template>
+      <template #foe="{frame}"><FoeSprite :kind="enemyArt(entry,b.kind)" :frame="frame" :defeated="!bars.foe"/></template>
     </BattleStage>
     <div v-else class="simpleStage">
-      <Art :kind="jobIcon(g.job)"/><strong>VS</strong><Art :kind="enemyArt(entry)"/>
+      <Art :kind="jobIcon(g.job)"/><strong>VS</strong><Art :kind="enemyArt(entry,b.kind)"/>
     </div>
     <div class="actionReadout">
       <b>{{ action }}</b>
@@ -215,7 +223,7 @@ const currentRelics=computed(()=>g.value.relics.map(id=>{
     </div>
     <div class="combatSlots">
       <span v-for="s in slots" :key="s.index" class="combatSkill" :class="{lit:s.lit,cond:s.index>3,cooling:!!s.rest}"
-        :title="s.key?skills[role][s.key][g.learned[s.key]===2?'upgraded':'info']:undefined">
+        :title="s.key?skillText(g,s.key):undefined">
         <template v-if="s.key">
           <Art :kind="skillIcon(role,s.key)"/><b>{{s.name}}</b>
           <small v-if="s.rest">{{s.rest}}</small>
@@ -229,11 +237,11 @@ const currentRelics=computed(()=>g.value.relics.map(id=>{
       </span>
       <span v-for="text in statuses" :key="text">{{text}}</span>
     </div>
-    <div v-if="b.target==='f10.B'" class="watchLine">
+    <div v-if="identified && b.target==='f10.B'" class="watchLine">
       <b>{{ throneWatch.name }} ×{{ throneWatch.power[b.phase] }}</b>
       <span>物攻 {{ profile.atk }}　法攻 {{ profile.mag }}　防御 {{ profile.def }}　速度 {{ profile.speed }}</span>
     </div>
-    <AffixList :ids="b.report.affixes" :compact="!paused" :triggers="b.report.triggers"/>
+    <AffixList v-if="identified" :ids="b.report.affixes" :compact="!paused" :triggers="b.report.triggers"/>
     <div class="fightLines" :class="{expanded:paused}" aria-live="polite">
       <p v-if="!b.lines.length">{{entry.title}} · {{enemyRank(entry)}}</p>
       <p v-for="(line,i) in b.lines.slice(paused?-6:-2)" :key="i">{{line}}</p>
@@ -249,8 +257,8 @@ const currentRelics=computed(()=>g.value.relics.map(id=>{
       <p>生命 {{ r.start }} → {{ r.end }}　{{ r.actions }} 次行动　金币 +{{ r.gold }}<span v-if="r.experience">　历练 +{{ r.experience }}</span></p>
       <p v-if="r.levelUp" class="reward">{{ r.levelUp }}</p>
       <template v-if="i===selectedRecord">
-        <AffixList :ids="r.affixes"/>
-        <p v-if="r.outcome==='战败' && r.enemyMax">战败时敌方生命 {{ r.enemyLeft }} / {{ r.enemyMax }}　已回到战前</p>
+        <AffixList v-if="scouted(r.target)" :ids="r.affixes"/>
+        <p v-if="scouted(r.target) && r.outcome==='战败' && r.enemyMax">战败时敌方生命 {{ r.enemyLeft }} / {{ r.enemyMax }}　已回到战前</p>
         <p>受伤 {{ r.received }}　战中恢复 {{ r.healed }}　护盾吸收 {{ r.shielded }}</p>
         <p v-if="r.afterHeal" class="reward">行军干粮 · 战后恢复 {{ r.afterHeal }}</p>
         <p v-if="r.enemyHealed">敌方恢复 {{ r.enemyHealed }}</p>

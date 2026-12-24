@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue'
 import { skills } from './content/jobs'
-import type { Lesson } from './content/lessons'
+import { lessonSource, type Lesson } from './content/lessons'
 import type { VoiceLine } from './voice'
 import VoiceReplay from './VoiceReplay.vue'
 import { practice, training } from './quests'
@@ -25,7 +25,7 @@ function start(item:Lesson) {
     const learned=practice(run.value,focus.value,item.id)
     if (!learned) return
     finished.value=learned
-    commit(undefined,'book')
+    commit(learned.reward,'book')
     present([part],{
       from:-2,demo:{job,skill:item.skill},note:item.reward,
     })
@@ -56,7 +56,7 @@ function start(item:Lesson) {
     <button v-for="item in plan.ready" :key="item.id" class="entry" @click="start(item)">
       <span class="itemLine">
         <Art :kind="item.icon"/>
-        <span><small>{{ item.source }}</small><b>请教 · {{ item.name }}</b></span>
+        <span><small>{{ lessonSource(run,item) }}</small><b>请教 · {{ item.name }}</b></span>
         <span class="reward">{{ item.reward }} ›</span>
       </span>
       <small v-if="item.skill">{{ skills[run.job!][item.skill].brief }}</small>

@@ -1,10 +1,19 @@
 import type { Battle, BattleRecord } from './combat'
+import type { RoyalCut } from '../battle/royal'
 import type { RelicId } from './relics'
 import type { Site } from './content/tower'
 import { sites } from './content/tower'
 
 export type Job = 0 | 1 | 2 | 3
-export type Skill = 'A' | 'B' | 'C' | 'D' | 'E' | 'X' | 'Y'
+export const heroineName = '夏弥'
+export const signatureLimit = 12
+
+/** 拜师和改名共用署名规则，留空时保留本局姓名。 */
+export function signName(g:Run, input:string) {
+  g.name=input.trim().slice(0,signatureLimit) || g.name
+}
+export type ExtraSkill = 'F'|'G'|'H'|'I'|'U'|'V'
+export type Skill = 'A' | 'B' | 'C' | 'D' | 'E' | 'X' | 'Y' | ExtraSkill
 export type SpellPath = 'missile' | 'meteor'
 export type KeyColor = 'yellow' | 'blue' | 'red'
 export const slots = ['主手', '头部', '防具', '鞋子', '饰品', '法宝'] as const
@@ -12,7 +21,6 @@ export type Slot = typeof slots[number] | '第二主手'
 export function wearSlots(job:Job|null):Slot[] {
   return job===0 ? ['主手','第二主手',...slots.slice(1)] : [...slots]
 }
-export type Pet = 'stone' | 'lamp'
 export const attributeKeys=['max','atk','mag','def'] as const
 export type AttributeKey=typeof attributeKeys[number]
 export type Allocation=Record<AttributeKey,number>
@@ -54,8 +62,6 @@ export interface Run {
   learned: Partial<Record<Skill, number>>
   points: number
   passiveLevel: number
-  pets: Pet[]
-  pet: Pet | null
   classDone: boolean
   prepared: string
   // 本局场景变化。分开记录发现、调查和移除，避免读回旧档提前显露密室。
@@ -73,6 +79,10 @@ export interface Run {
   storedCharge: number
   battle?: Battle
   records: BattleRecord[]
+  /** 王座战果已提交，下一幕尚未播完。跨血线击杀时可与战后对白同时待播。 */
+  pendingCut?: RoyalCut
+  /** 战后对白中的当前句，包含场首旁白。 */
+  pendingLine?: number
   pending: string
   lastMessage: string
   victory: boolean
@@ -111,6 +121,7 @@ export const owns = (g: Run, id: string) => Object.values(g.equipped).includes(i
 export const taken = (g: Run, key: string) => !!g.removed[sites[key].id]
 export const remove = (g: Run, s: Site) => { g.removed[s.id] = true }
 export const has = (g: Run, id: string) => (g.bag[id] ?? 0) > 0
+export const awaitingLetter = (g:Run) => g.job!==null && !has(g,'letter') && !has(g,'writ')
 export function give(g: Run, id: string, n = 1) {
   g.bag[id] = (g.bag[id] ?? 0) + n
 }
@@ -121,10 +132,10 @@ export function earn(g: Run, amount: number) {
 
 export function freshRun(): Run {
   return {
-    version: 2, seed: crypto.getRandomValues(new Uint32Array(1))[0], name: '旅人', job: null, preference:null,
+    version: 2, seed: crypto.getRandomValues(new Uint32Array(1))[0], name: heroineName, job: null, preference:null,
     scene: 'hall', pos: 40, hp: 0, gold: 0, gear: [], equipped: {}, bag: {},
     bought: {}, growth: {}, presets: [], preset: 0, learned: {}, points: 0, passiveLevel: 1,
-    pets: [], pet: null, classDone: false, prepared: '', flags: { ranks:true, fixedBottles:true }, removed: {},
+    classDone: false, prepared: '', flags: { ranks:true, fixedBottles:true, twoBanks:true }, removed: {},
     visited: ['hall'], storyLog:[], arrivals: {}, walked: { hall: [40] }, marks: {}, relics: [], legacyPool:null, singleAffixScenes:[], storedCharge: 0,
     records: [], pending: '', lastMessage: '贝蒂在柜台边朝你招了招手。',
     victory: false, steps: 0, kills: 0, experience: 0, allocation: emptyAllocation(), income: 0,

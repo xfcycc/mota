@@ -3,13 +3,10 @@ import { computed, ref } from 'vue'
 import { useSession } from './session'
 import { relicChoices, relics, type RelicId } from './relics'
 import Art from './Art.vue'
-import { jobIcon, mentorIcon } from './icons'
-import VoiceReplay from './VoiceReplay.vue'
 
-const { run,job,chooseRelic,voice }=useSession()
+const { run,job,chooseRelic }=useSession()
 const offers=computed(()=>relicChoices(run.value))
 const picked=ref<RelicId>()
-const gift=computed(()=>({speaker:job.value.mentor,words:job.value.gift}))
 </script>
 
 <template>
@@ -17,10 +14,6 @@ const gift=computed(()=>({speaker:job.value.mentor,words:job.value.gift}))
     <b>{{ run.relics.length ? run.relics.length*10+'F · 新的遗物' : job.mentor+' · 拜师礼' }}</b>
     <small>自动生效 · 本局保留</small>
   </div>
-  <p v-if="!run.relics.length" class="giftLine">
-    <template v-if="voice.current.value?.speaker==='你'"><Art :kind="jobIcon(run.job)"/>{{ job.answer }}</template>
-    <template v-else><Art :kind="mentorIcon(run.job!)"/>{{ voice.caption(gift) }}<VoiceReplay :line="gift"/></template>
-  </p>
   <div class="relics">
     <button v-for="id in offers" :key="id" :data-grade="relics[id].grade" :aria-pressed="picked===id" @click="picked=id">
       <span class="portrait"><Art :kind="relics[id].icon"/><span class="grade">{{ relics[id].grade }}</span></span>
@@ -41,10 +34,7 @@ const gift=computed(()=>({speaker:job.value.mentor,words:job.value.gift}))
 </template>
 
 <style scoped>
-.origin,.giftLine { display:flex;align-items:center;gap:10px }
-.origin { justify-content:space-between;color:var(--deep);margin:2px 0 12px }
-.giftLine { font-size:14px;padding:2px 12px 2px 6px;background:#11182791;border-left:2px solid var(--brass);margin:0 0 16px }
-.giftLine .art { width:52px }
+.origin { display:flex;align-items:center;gap:10px;justify-content:space-between;color:var(--deep);margin:2px 0 12px }
 .relics { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px }
 .relics button {
   --shade:#482865;--glow:#d4a2fa;position:relative;display:flex;flex-direction:column;align-items:stretch;
@@ -79,9 +69,7 @@ const gift=computed(()=>({speaker:job.value.mentor,words:job.value.gift}))
   .caption { padding:0;gap:2px;font-size:13px;line-height:1.5 }
   .caption small { font-size:12px }
   .caption strong { font-size:16px }
-  .origin,small,.giftLine { font-size:12px }
-  .giftLine { margin-bottom:10px }
-  .giftLine .art { width:41px }
+  .origin,small { font-size:12px }
   .relics i { top:4px;right:4px;width:19px;line-height:15px }
 }
 </style>

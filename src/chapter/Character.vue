@@ -4,15 +4,22 @@ import { useSession } from './session'
 import { furyText, relics } from './relics'
 import { attributes, breakdown, equip, foodHealing, gearStats, outfit, setSkill, train, trainPassive, useFood } from './inventory'
 import { gear, items, statText, statKeys, statNames, grades, battleItems } from './content/items'
-import { jobs, skills, isActive, maxPassive, passiveText, pathLabels, presetNames, skillKeys, spellPaths, pets, skillCooldown } from './content/jobs'
-import { courses } from './content/lessons'
+import { jobs, skills, isActive, maxPassive, passiveText, pathLabels, presetNames, skillKeys, spellPaths, skillCooldown, skillText } from './content/jobs'
+import { courses, lessonSource } from './content/lessons'
 import { isEnemy, sites } from './content/tower'
-import { wearSlots, type Slot, type Skill, type SpellPath, type Stats } from './model'
+import { heroineName, signatureLimit, signName, wearSlots, type Slot, type Skill, type SpellPath, type Stats } from './model'
 import { jobIcon, heroResource, skillIcon } from './icons'
 import Art from './Art.vue'
 import AttributeAllocation from './AttributeAllocation.vue'
 const { run:g, panel, job, stats, progress, freePoints, levelPreview, open, commit, ask, refundablePoints, respec }=useSession()
 const mode=ref('全部')
+const signature=ref<string>()
+function saveSignature() {
+  if (signature.value===undefined) return
+  signName(g.value,signature.value)
+  signature.value=undefined
+  commit('侦探署名已更新','book')
+}
 const actSlot=ref<number>()
 const showStat=ref<keyof Stats>('max')
 const breakdowns=computed(()=>breakdown(g.value))
@@ -31,12 +38,15 @@ function choosePath(value:SpellPath) {
   r.spellPaths[r.preset]=value
   commit(presetNames[r.preset]+' · '+pathLabels[value],'book')
 }
-const itemKinds=computed(()=>Object.entries(g.value.bag).filter(([,n])=>n>0).map(([id,n])=>({
-  id,n,item:items[id]??courses[g.value.job!].find(material=>material.id===id)!,
-})))
+const itemKinds=computed(()=>Object.entries(g.value.bag).filter(([,n])=>n>0).map(([id,n])=>{
+  if (items[id]) return {id,n,item:items[id]}
+  const material=courses[g.value.job!].find(entry=>entry.id===id)!
+  const note=lessonSource(g.value,material)+' · 交给 '+job.value.mentor+'，'+material.reward+'。'
+  return {id,n,item:{...material,note}}
+}))
 const format=(k:keyof Stats,value:number)=>value+(['critDmg','crit','pen','block','dodge'].includes(k)?'%':'')
 const tier=(k:Skill)=>g.value.learned[k]===2?'精通':'入门'
-const cooldown=(k:Skill,mastered=g.value.learned[k]===2)=>k==='E'?'每场一次':'冷却 '+skillCooldown(g.value.job!,k,mastered,g.value.passiveLevel)+' 次行动'
+const cooldown=(k:Skill,mastered=g.value.learned[k]===2)=>k==='E'||g.value.job===3 && k==='V'?'每场一次':'冷却 '+skillCooldown(g.value.job!,k,mastered,g.value.passiveLevel)+' 次行动'
 function destinations(id:string):Slot[] {
   if (g.value.job===0 && gear[id].slot==='主手') {
     if (mode.value==='全部') return ['主手','第二主手']
@@ -87,7 +97,7 @@ function prepare(id:string) {
 }
 function upgrade(k:Skill) {
   const skill=skillList.value[k]
-  ask('精通 · '+skill.name,skill.upgraded+cooldown(k,true),'精通 · 1 点',()=>commit(train(g.value,k),'book'))
+  ask('精通 · '+skill.name,skillText(g.value,k,true)+' '+cooldown(k,true),'精通 · 1 点',()=>commit(train(g.value,k),'book'))
 }
 function upgradePassive() {
   ask(job.value.passive+' · '+(g.value.passiveLevel+1)+' 级',nextPassive.value,'升级 · 1 点',()=>commit(trainPassive(g.value),'book'))
@@ -97,7 +107,10 @@ function upgradePassive() {
   <template v-if="panel==='character'">
     <div class="speaker">
       <Art :kind="jobIcon(g.job)"/>
-      <div><small>{{ g.victory?'余烬之王 · 第七十二代魔王':'魔王城的冒险者' }}</small><h2>{{ g.name }} · {{ job.title }} {{ progress.level }} 级</h2>
+      <div><small>麦灯巷私家侦探{{ g.victory?' · 杀死勇者的人':'' }}</small>
+        <h2>{{ g.name }} · {{ job.title }} {{ progress.level }} 级
+          <button v-if="signature===undefined" class="textButton" @click="signature=g.name">改名</button>
+        </h2>
         <p>生命 {{ g.hp }} / {{ stats.max }}　金币 {{ g.gold }}</p>
         <p v-if="levelPreview" class="reward">还差 {{ progress.remaining }} 点历练升级<br>
           <span class="levelPreview">{{ levelPreview.label }}</span>　<span class="levelPreview">自由属性点 +{{ levelPreview.points }}</span>
@@ -105,6 +118,14 @@ function upgradePassive() {
         <p v-else class="reward">本章满级</p>
       </div>
     </div>
+    <form v-if="signature!==undefined" class="entry" @submit.prevent="saveSignature">
+      <label class="nameField">侦探署名<input v-model="signature" :maxlength="signatureLimit" :placeholder="heroineName" autocomplete="off" @focus="($event.target as HTMLInputElement).select()"/></label>
+      <div class="actions">
+        <button type="button" class="textButton" @click="signature=heroineName">用默认名「{{ heroineName }}」</button>
+        <button type="button" class="btn" @click="signature=undefined">取消</button>
+        <button class="primary" type="submit" :disabled="!signature.trim() || signature.trim()===g.name">保存</button>
+      </div>
+    </form>
     <AttributeAllocation v-if="freePoints"/>
     <div class="statGrid">
       <button v-for="key in statKeys" :key="key" @click="showStat=key" :aria-pressed="showStat===key">
@@ -123,9 +144,7 @@ function upgradePassive() {
     <div class="actions">
       <button class="btn" @click="open('gear',true)">更换装备</button>
       <button class="btn" @click="open('skills',true)">技能编排</button>
-      <button class="btn" @click="open('pets',true)">伙伴</button>
     </div>
-    <p v-if="g.pet" class="prose">{{ pets[g.pet].name }} · {{ pets[g.pet].effect }}</p>
     <h3 class="subhead">本局遗物 · {{ g.relics.length }}</h3>
     <div v-for="(id,index) in g.relics" :key="id" class="entry itemLine">
       <Art :kind="relics[id].icon"/>
@@ -224,8 +243,9 @@ function upgradePassive() {
     <div class="entryGrid">
       <template v-for="k in learned" :key="k">
         <div v-if="actSlot===undefined || isActive(k)===(actSlot<4)" class="entry">
-          <div class="between"><h3 class="withIcon"><Art :kind="skillIcon(g.job!,k)"/>{{ skillList[k].name }}</h3><small>{{ tier(k) }} · {{ cooldown(k) }}</small></div>
-          <p>{{ g.learned[k]===2?skillList[k].upgraded:skillList[k].info }}</p>
+          <div class="between"><h3 class="withIcon"><Art :kind="skillIcon(g.job!,k)"/>{{ skillList[k].name }}</h3><small>{{ isActive(k)?'主动':'条件' }} · {{ tier(k) }} · {{ cooldown(k) }}</small></div>
+          <small v-if="row.includes(k)" class="reward">已装备 · 第 {{ row.indexOf(k)+(isActive(k)?1:-3) }} 格</small>
+          <p>{{ skillText(g,k) }}</p>
           <div class="actions">
             <button v-if="g.learned[k]===1" class="small btn" :disabled="!g.points" @click="upgrade(k)">精通 · 1 点</button>
             <button v-if="actSlot!==undefined" class="small primary" @click="changeSkill(k)">装入</button>
