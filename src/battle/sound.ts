@@ -7,7 +7,7 @@ export type SoundCue =
   | 'buff' | 'heal' | 'ward' | 'curse' | 'dodge' | 'break' | 'wolf' | 'victory'
 
 export type FieldCue = 'tap'|'step'|'talk'|'enter'|'ascend'|'descend'|'unlock'|'lever'|
-  'coin'|'key'|'take'|'chest'|'drink'|'book'|'gear'|'card'|'save'|'hurt'|'blocked'|'clear'|'defeat'
+  'coin'|'key'|'take'|'chest'|'drink'|'chapter'|'note'|'book'|'gear'|'card'|'save'|'hurt'|'blocked'|'clear'|'defeat'
 
 type Options = { side?: 'hero' | 'foe'; critical?:boolean; speed?:number; part?:number; label?:string; job?:number;skill?:Skill }
 
@@ -42,6 +42,7 @@ const fieldClips:Record<FieldCue,Clip>={
   tap:['tap',.2],step:['sole',.25],talk:['leaf',.15,1.7],enter:['air',.31],ascend:['spark',.39,1.12],
   descend:['air',.39,.87],unlock:['key',.52,.87],lever:['counter',.5,.82],coin:['treasure',.51,1.25],
   key:['key',.56,1.11],take:['tap',.35,.82],chest:['treasure',.58,.97],drink:['bottle',.53],
+  chapter:['air',.43,.58],note:['leaf',.32,1.19],
   book:['leaf',.37],gear:['crack',.45,1.07],card:['relic',.57],save:['key',.44,1.32],
   hurt:['hit',.48,.72],blocked:['boot',.42,.78],clear:['win',.44,1.48],defeat:['hex',.38,.79],
 }
@@ -145,6 +146,11 @@ function createMixer(ctx:AudioContext) {
       return
     }
     voice(fieldClips[cue])
+    if (cue==='chapter') {
+      voice(['slam',.31,.62],0,.28)
+      voice(['ward',.38,.57],0,.45)
+    }
+    if (cue==='note') voice(['spark',.17,1.36],.14,.21,.52)
     if (cue==='chest' || cue==='unlock') voice(['spark',.29,1.13],0,.12,.55)
   }
   function finisher(speed:number) {

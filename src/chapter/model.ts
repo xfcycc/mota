@@ -99,6 +99,8 @@ export interface Collection {
   enemies: string[]
   secrets: string[]
   gear: string[]
+  events: string[]
+  seen: string[]
   people: string[]
   stories: string[]
 }

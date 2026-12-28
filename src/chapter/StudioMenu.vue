@@ -4,9 +4,9 @@ import { useSession } from './session'
 import studio from './art/detective-studio.webp'
 import lettering from './art/ember-title.svg'
 
-const { atTitle,run,begin,open }=useSession()
+const { atTitle,roster,begin,open }=useSession()
 const action=computed(()=>atTitle.value==='resume'?'继续调查':'开始游戏')
-const hasHistory=computed(()=>run.value.storyLog.length>0)
+const hasHistory=computed(()=>roster.value.length>0)
 </script>
 
 <template>
@@ -35,11 +35,11 @@ const hasHistory=computed(()=>run.value.storyLog.length>0)
         {{ action }}
         <i aria-hidden="true"></i>
       </button>
-      <button v-if="hasHistory" id="studio-case" class="files" aria-label="案卷回顾" @click="open('chronicle')">
+      <button v-if="hasHistory" id="studio-case" class="files" aria-label="侦探手记" @click="open('chronicle')">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M2 18V5h8l2 3h10v10q0 2-2 2H4q-2 0-2-2ZM7 12h10M7 16h6"/>
         </svg>
-        案卷回顾
+        侦探手记
       </button>
       <button id="studio-archives" class="notes" aria-label="读取存档" @click="open('archives')">
         <svg viewBox="0 0 24 24" aria-hidden="true">

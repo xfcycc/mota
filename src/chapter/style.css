@@ -89,6 +89,10 @@ svg { display:block }
 .toolbar .btn { padding:5px 14px;min-height:41px;gap:8px;border-color:#dfb168;background:linear-gradient(#333f56,#222940);box-shadow:inset 0 1px 0 #75839d,inset 0 -3px #111729,0 0 0 2px #140d22 }
 .toolbar .gearBtn { width:43px;padding:6px }
 .toolbar .gearBtn .art { width:25px }
+@media(max-width:540px) {
+  .topBar .brand strong { display:none }
+  .topBar .brand .art { display:block;width:34px }
+}
 .gameLayout { display:grid;grid-template-columns:minmax(200px,1fr) minmax(0,calc(var(--field) + 32px)) minmax(206px,1fr);gap:var(--gap);align-items:start }
 .profile { min-width:0;padding:16px 17px 17px;display:flex;flex-direction:column;gap:12px }
 .profileHero {

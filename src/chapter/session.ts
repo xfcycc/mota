@@ -3,6 +3,7 @@ import { isDoor, isEnemy, isOrdinary, locationName, scenes, sites, siteKey, type
 import { items } from './content/items'
 import { adventureProgress, jobs, mentorKeys, skills, skillKeys, maxPassive } from './content/jobs'
 import { apprenticeship } from './content/cast'
+import { profiles } from './content/notebook'
 import { residentSite, tour } from './content/outings'
 import { lessonAt } from './content/lessons'
 import { caseLocation, caseSteps, doorOf, finishCase, pendingSteps, reunionAt, type CaseStep } from './content/cases'
@@ -16,13 +17,13 @@ import { cuts, type RoyalCut } from '../battle/royal'
 import { audible, fieldSound, sound, unlockBattleAudio, volume } from '../battle/audio'
 import { target, type Beat } from '../battle/motion'
 import { relicChoices, relicLimit, relics, type RelicId } from './relics'
-import { chats, eventDialogue, mainStory, meetStory, places, recordStory, storyTopics, type Exchange } from './content/dialogue'
+import { chats, eventDialogue, journalEvents, mainStory, meetStory, places, recordStory, storyTopics, type Exchange } from './content/dialogue'
 import { dialogue, investigate, mapTitle, residentId, residentPresent, venues } from './residents'
 import { createConversation, phrase, type Choice } from './conversation'
 import { reception, mistaken } from './introductions'
 import { createVoice } from './voice'
 import { siteArt } from './visuals'
-import { story } from './quests'
+import { story, treasures } from './quests'
 import type { FieldCue } from '../battle/sound'
 import { readBook, readPreferences, readSlot, saveRun, storeValue, throneTrial, updateBook, type SaveName } from './storage'
 
@@ -85,6 +86,27 @@ function createSession() {
   const prefs=reactive(readPreferences(audible.value && volume.value>0))
   const voice=createVoice(prefs)
   const book=reactive(readBook())
+  const openingTitle=ref(false)
+  const history=computed(()=>{
+    const events=journalEvents(run.value)
+    // 旧档中的珍宝只有拾取标记，放在早期见闻里，避免盖住刚写下的近记。
+    for (const t of treasures(run.value)) {
+      const key='treasure.'+t.item
+      if (t.found && !events.includes(key)) events.unshift(key)
+    }
+    return events
+  })
+  const met=computed(()=>Object.keys(chats).filter(id=>run.value.flags[id]))
+  // 仅收藏已经发生的经历。读档或重开时，工作室仍可查看此前认识的人。
+  watch([history,met],([events,people])=>{
+    const count=book.events.length+book.people.length
+    for (const key of events) remember(book.events,key)
+    for (const id of people) remember(book.people,id)
+    if (count!==book.events.length+book.people.length) storeValue('book',book)
+  },{immediate:true})
+  const roster=computed(()=>atTitle.value
+    ? profiles(run.value,book.events,book.people)
+    : profiles(run.value,history.value,met.value))
   const scene=computed(()=>scenes[run.value.scene])
   const mapLabels=computed({
     get:()=>scene.value.floor>1 ? !!prefs.campLabels : prefs.labels,
@@ -877,6 +899,8 @@ function createSession() {
     }
     if (isResource(o)) {
       const message=collect(g,o)
+      const treasure=treasures(g).find(t=>t.key===key && t.found)
+      if (message && treasure) remember(g.storyLog,'treasure.'+treasure.item)
       const cue=o.kind==='key'?'key':o.kind==='chest'?'chest':o.kind==='gold'?'coin':o.kind==='skill'?'book':'take'
       if (message) commit(message,cue)
       focus.value=''
@@ -933,10 +957,6 @@ function createSession() {
     firstMeeting.value=!g.flags[residentId(key)]
     // 咕叽在初见后回城，本次交谈仍使用调查前的人物和话题。
     const residentIcon=o.kind==='npc' && residentPresent(g,key)?siteArt(g,o):undefined
-    if (residentIcon) {
-      remember(book.people,residentId(key))
-      storeValue('book',book)
-    }
     const teacher=mentorKeys.indexOf(key)
     const seeking=teacher>=0 && g.job===null && g.preference!==null
     // 一旦互报过姓名，改过偏好或重新读档也不会再把同一个人认错。
@@ -1036,9 +1056,17 @@ function createSession() {
   }
   function begin() {
     voice.stop()
-    const fresh=atTitle.value==='new'
+    if (atTitle.value==='new') {
+      openingTitle.value=true
+      fieldSound('chapter')
+      return
+    }
     atTitle.value=false
-    if (!fresh) return
+  }
+  function enterChapter() {
+    if (!openingTitle.value) return
+    openingTitle.value=false
+    atTitle.value=false
     // 新局先见委托人。直接找导师的玩家也能听到他的嘱托。
     const opening=recordStory(run.value,'hall.E')
     if (opening.length) atDesk([phrase('冒险者公会',mainStory.hall.paragraphs[0],'register'),...opening])
@@ -1051,7 +1079,7 @@ function createSession() {
     resume(true)
   })
   onBeforeUnmount(stopTimers)
-  return { atTitle,begin,returnToTitle,canReturnToTitle,run,book,prefs,mapLabels,scene,job,stats,progress,freePoints,levelPreview,objective,panel,toast,levelNotice,warning,trail,walking,
+  return { atTitle,begin,openingTitle,enterChapter,roster,returnToTitle,canReturnToTitle,run,book,prefs,mapLabels,scene,job,stats,progress,freePoints,levelPreview,objective,panel,toast,levelNotice,warning,trail,walking,
     firstMeeting,returning,...theatre,atDesk,localStories,caseTopics,followCase,paperBird,receiveLetter,voice,
     focus,selected,local,enemyId,preparing,item,venue,question,fight,stage,bars,battleImpact,playing,paused,royal,finishRoyal,archiveRevision,
     open,close,ask,askSui,confirmAction,commit,mark,select,act,at,describe,clearMotion,

@@ -24,13 +24,15 @@ import Services from './Services.vue'
 import Archive from './Archive.vue'
 import Combat from './Combat.vue'
 import RelicChoice from './RelicChoice.vue'
+import Notebook from './Notebook.vue'
+import ChapterNotices from './ChapterNotices.vue'
 import Journal from './Journal.vue'
 import StudioMenu from './StudioMenu.vue'
 import './style.css'
 import './camp.css'
 
 const {
-  atTitle,run,stats,job,progress,freePoints,objective,panel,open,close,toast,levelNotice,warning,question,confirmAction,
+  atTitle,openingTitle,run,stats,job,progress,freePoints,objective,panel,open,close,toast,levelNotice,warning,question,confirmAction,
   prefs,conversation,present,atDesk,localStories,caseTopics,paperBird,select,commit,focus,enemyId,paused,pause,skip,scene,royal,finishRoyal,voice,fight,
 }=provideSession()
 const theater=ref<InstanceType<typeof RoyalScene>>()
@@ -55,7 +57,7 @@ const names:Record<Panel,string>={
   bag:'背包',character:'角色',inn:'月见旅馆',fly:'楼层与飞行',manual:'怪物手册',
   enemy:'敌情',collection:'万界志',battle:'战斗',records:'最近战报',relic:'万界遗物 · 三选一',archives:'存读档',
   settings:'游戏设置',help:'冒险指南',ending:'第一章完成',defeat:'挑战失败',
-  chronicle:'剧情回顾 · 余烬王国',
+  chronicle:'侦探手记',
 }
 const topics=computed(()=>{
   if (!panel.value || !['mentor','inn','shop'].includes(panel.value)) return []
@@ -65,13 +67,12 @@ const topics=computed(()=>{
 const title=computed(()=>{
   if (!panel.value) return ''
   if (atTitle.value && panel.value==='archives') return '读取存档'
-  if (atTitle.value && panel.value==='chronicle') return '案卷回顾'
   if (panel.value==='enemy' && enemyId.value) return sites[enemyId.value].title
   return names[panel.value]
 })
 const colorStats=[['sword','物攻','atk'],['staff','法攻','mag'],['shield','防御','def'],['coin','金币','gold']] as const
 const canClose=computed(()=>!['battle','relic'].includes(panel.value??''))
-const wide=computed(()=>['relic','gear','skills','manual','collection','fly','character'].includes(panel.value??''))
+const wide=computed(()=>['chronicle','relic','gear','skills','manual','collection','fly','character'].includes(panel.value??''))
 function showMenu(to:Panel) {
   if (run.value.job===null && !['collection','help','settings','archives'].includes(to)) {
     commit('请先拜师，获得自己的职业')
@@ -99,13 +100,14 @@ watch([panel,question,conversation],()=>{
 <template>
 <div class="kingdom" :class="{inCamp:scene.key==='f2',inConversation:conversation}" :style="scenery(scene.key)" @pointerdown.capture="unlockBattleAudio" @click.capture="tapSound">
   <div v-if="!atTitle" class="worldBackdrop" aria-hidden="true"></div>
-  <StudioMenu v-if="atTitle" :inert="!!panel||!!question||!!conversation"/>
+  <StudioMenu v-if="atTitle" v-show="!openingTitle" :inert="!!panel||!!question||!!conversation"/>
   <div v-else class="gameWrap" :inert="!!panel||!!question||!!conversation">
     <header class="topBar">
       <div class="brand">
         <Art kind="tower"/><strong>异常侦探见闻录</strong>
       </div>
       <div class="toolbar">
+        <button class="btn" @click="open('chronicle')">侦探手记</button>
         <button class="btn" @click="open('collection')"><Art kind="book"/>万界志</button>
         <button class="btn" @click="open('archives')"><Art kind="journal"/>存读档</button>
         <button class="btn gearBtn" aria-label="设置" @click="open('settings')"><Art kind="settings"/></button>
@@ -188,17 +190,17 @@ watch([panel,question,conversation],()=>{
           <div class="postcard"><Art kind="letter"/></div>
           <h2>今天的委托</h2>
           <p>替老陆学门真本事。<br>学费付过了，挑个合眼缘的外地老师。</p>
-          <button class="primary" @click="open('chronicle')">回顾见闻</button>
+          <button class="primary" @click="open('chronicle')">翻开手记</button>
         </section>
       </aside>
     </main>
   </div>
+  <ChapterNotices/>
   <Encounter v-if="conversation"/>
   <RoyalScene v-if="royal" ref="theater" :key="royal.cut" :cut="royal.cut" :job="run.job??0" :from="royal.from" :player="run.name" :voice="voice"
     :start-paused="royal.startPaused" :broken="taken(run,'f8.S')" @done="finishRoyal"/>
   <div v-if="panel" v-show="!conversation && !royal" class="veil" @click.self="close">
-    <!-- 从万界志打开主线时保留原来的见闻页签。 -->
-    <section :key="panel==='chronicle'?'collection':panel==='mentor'?panel+run.job:panel" class="modal panel" :class="[panel,{wide}]" role="dialog" aria-modal="true" :aria-label="title" :inert="!!question">
+    <section :key="panel==='mentor'?panel+run.job:panel" class="modal panel" :class="[panel,{wide}]" role="dialog" aria-modal="true" :aria-label="title" :inert="!!question">
       <header class="capBar">
         <div v-if="panel==='battle'" class="arenaControls">
           <h2>{{scene.floor}}F <span>{{scene.name}}</span></h2>
@@ -226,6 +228,7 @@ watch([panel,question,conversation],()=>{
         <Combat v-else-if="['battle','enemy','manual','records'].includes(panel)"/>
         <RelicChoice v-else-if="panel==='relic'" :key="run.relics.length"/>
         <Archive v-else-if="panel==='archives'"/>
+        <Notebook v-else-if="panel==='chronicle'"/>
         <Journal v-else :music-title="musicTitle"/>
         <template v-if="panel==='shop'">
           <button v-for="topic in localStories(present)" :key="topic.label" class="entry" @click="topic.action">

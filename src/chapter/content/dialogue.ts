@@ -111,7 +111,7 @@ const topics:Record<string,string[]>={
   'f9.O':['witness','shields','echo','f9.O'],
   'f10.L':['f10.L'], 'f10.I':['lock'], 'f10.O':['f10.R'],
 }
-/** 只列出当前可问的标题，选中后才记录到剧情回顾。 */
+/** 只列出当前可问的标题，选中后才写入侦探手记。 */
 export function storyTopics(g:Run,key:string) {
   return (topics[key]??[]).filter(event=>{
     if (g.storyLog.includes(event)) return false
@@ -210,7 +210,7 @@ export function restoreStory(g:Run) {
 }
 
 /** 旧档仅按已收的便笺和正式选定的职业补回，独立试玩的预设职业没有选课记录。 */
-function journalEvents(g:Run) {
+export function journalEvents(g:Run) {
   const log=[...new Set(g.storyLog)]
   const slips=log.filter(key=>key.startsWith('betty.'))
   deskPrompts.forEach(({cue},i)=>{
@@ -222,19 +222,4 @@ function journalEvents(g:Run) {
     if (!log.includes(cue)) log.splice(letter<0?log.length:letter,0,cue)
   }
   return log
-}
-
-/** 按发生顺序归入对应章节，回访旧层时默认定位到最近发生的一节。 */
-export function storyPages(g:Run) {
-  const pages=new Map<string,typeof mainStory[string]>()
-  for (const event of journalEvents(g)) {
-    for (const id of cues[event].split(' ')) {
-      const {page,exchange}=byId.get(id)!
-      const part=pages.get(page.key)??{...page,exchanges:[]}
-      part.exchanges.push({...exchange,cue:id})
-      pages.delete(page.key)
-      pages.set(page.key,part)
-    }
-  }
-  return [...pages.values()]
 }

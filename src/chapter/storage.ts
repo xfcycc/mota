@@ -293,7 +293,7 @@ export function readSlot(id:SaveName):SlotStatus {
     else {
       // 已读记录跟随新入口，避免旧档再次触发同一段对白。
       const moved:Record<string,string>={hall:'f1.a',f1:'f1.b','f5.?':'f5.p','f8.?':'f8.C'}
-      v.run.storyLog=v.run.storyLog.map(key=>moved[key]??key).filter(knownStory)
+      v.run.storyLog=v.run.storyLog.map(key=>moved[key]??key).filter(knownEntry)
     }
     // 不往旧档已经走过的楼层塞怪，避免封住角色、飞行落点或原有的回程路线。
     if (!v.run.flags.ranks) {
@@ -347,13 +347,15 @@ export function readPreferences(music=true):Preferences {
   if (!Number.isFinite(p.voiceVolume) || p.voiceVolume<0 || p.voiceVolume>100) p.voiceVolume=90
   return p
 }
+const knownEntry=(key:string)=>knownStory(key)||['treasure.watch','treasure.broken','treasure.ring'].includes(key)
 export function readBook():Collection {
-  const book=restore<Collection & {cards?:string[]}>('book',{relics:[],enemies:[],secrets:[],gear:[],people:[],stories:[]})
+  const book=restore<Collection & {cards?:string[]}>('book',{relics:[],enemies:[],secrets:[],gear:[],events:[],seen:[],people:[],stories:[]})
   delete book.cards
   for (const k of Object.keys(book) as (keyof Collection)[]) if (!Array.isArray(book[k])) book[k]=[]
   book.relics=book.relics.filter(k=>relicIds.includes(k))
   book.enemies=book.enemies.filter(k=>foeMap[k])
   book.gear=book.gear.filter(k=>gear[k])
+  book.events=book.events.filter(knownEntry)
   book.people=book.people.filter(k=>sites[k]?.kind==='npc')
   // 首版按标题记见闻。保留通关记录，跨存档只显示密件编号，避免新局提前泄露凶手。
   book.stories=[...new Set(book.stories.map(title=>title==='第十一号接引令'?'封存令'

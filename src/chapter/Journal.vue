@@ -6,24 +6,18 @@ import { scenes, sites } from './content/tower'
 import { foeOf,foeMap } from './content/enemies'
 import { gear,statText } from './content/items'
 import { relicIds, relics } from './relics'
-import { chats, places, storyPages } from './content/dialogue'
+import { places } from './content/dialogue'
 import { flightNetwork,remaining } from './world'
-import { enemyArt, enemyRank, siteArt } from './visuals'
-import { relation } from './residents'
+import { enemyArt, enemyRank } from './visuals'
 import { caseReport } from './quests'
-import { jobs, mentorKeys } from './content/jobs'
-import { tour } from './content/outings'
+import { jobs } from './content/jobs'
 import Art from './Art.vue'
-import DialogueLines from './DialogueLines.vue'
 import { narration } from './voice'
 import VoiceReplay from './VoiceReplay.vue'
 defineProps<{musicTitle:string}>()
-const { run:g,scene,panel,book,prefs,mapLabels,open,takeFlight,commit,voice,present,scouted }=useSession()
-const tabs=['遗物','对手','装备','居民','见闻']
+const { run:g,scene,panel,book,prefs,mapLabels,open,takeFlight,commit,voice,scouted }=useSession()
+const tabs=['遗物','对手','装备','见闻']
 const tab=ref('遗物')
-const chapters=storyPages(g.value)
-const reading=ref(chapters.at(-1))
-watch(reading,voice.stop)
 watch(tab,voice.stop)
 // 飞行菜单每层只留一个入口。室内和捷径仍参与安全路线判定与奇案带路。
 const floors=computed(()=>{
@@ -54,21 +48,7 @@ const placeMarks=computed(()=>Object.entries(g.value.marks).map(([id,name])=>{
 }))
 </script>
 <template>
-  <p v-if="panel==='chronicle' && !reading" class="subtle">还没有可回顾的对话。</p>
-  <template v-else-if="panel==='chronicle' && reading">
-    <select v-model="reading" aria-label="回顾剧情与授课" class="chapterSelect">
-      <option v-for="chapter in chapters" :key="chapter.key" :value="chapter">{{ chapter.title }}</option>
-    </select>
-    <p v-for="line in reading.paragraphs.map(narration)" :key="line.words" class="prose">{{ voice.caption(line) }}<VoiceReplay :line="line"/></p>
-    <article v-for="part in reading.exchanges" :key="part.title" class="entry">
-      <div class="between">
-        <h3>{{ part.title }}</h3>
-        <button class="btn small" @click="present([part],{auto:true})">重播本段</button>
-      </div>
-      <DialogueLines :exchange="part"/>
-    </article>
-  </template>
-  <template v-else-if="panel==='fly'">
+  <template v-if="panel==='fly'">
     <div class="floorList">
       <button v-for="f in floors" :key="f.floor" class="entry" :class="{current:f.floor===scene.floor}"
         :disabled="!f.key || f.same" @click="f.key && takeFlight(f.key)">
@@ -129,20 +109,7 @@ const placeMarks=computed(()=>Object.entries(g.value.marks).map(([id,name])=>{
         </div>
       </div>
     </template>
-    <template v-else-if="tab==='居民'">
-      <p>已结识 {{ book.people.length }} / {{ Object.keys(chats).length }}</p>
-      <div class="entryGrid">
-        <article v-for="k in book.people" :key="k" class="entry itemLine">
-          <Art :kind="siteArt(g,sites[k])"/>
-          <div><b>{{sites[k].title}}</b><p>{{ g.flags[k]?relation(g,k):'曾经相遇' }} · {{ tour(g)[mentorKeys.indexOf(k)]?.where ?? scenes[sites[k].scene].name }}</p></div>
-        </article>
-      </div>
-    </template>
     <template v-else>
-      <button v-if="chapters.length" class="entry storyEntry" @click="open('chronicle',true)">
-        <small>案卷回顾 · 杀死剑仙的第一堂课</small>
-        <h3>{{ chapters.at(-1)?.title }}　›</h3>
-      </button>
       <details v-if="g.victory" class="entry">
         <summary>密件 001　·　结案回执</summary>
         <p v-for="line in caseReport" :key="line">{{ line }}</p>

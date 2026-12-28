@@ -398,7 +398,7 @@ onBeforeUnmount(()=>{clearHold();window.removeEventListener('resize',resize);win
     <button class="suiTalk" aria-label="问问小穗" @click="askSui"><Art kind="sui"/>小穗</button>
     <button v-if="underfoot && info?.id===underfoot.id" class="small primary" @click="act(underfoot)">喝血瓶</button>
     <button v-else-if="local && selected && selected.id===info?.id" class="small primary" @click="act(selected)">互动</button>
-    <button v-else class="small btn" @click="open('chronicle')">剧情</button>
+    <button v-else class="small btn" @click="open('chronicle')">手记</button>
   </div>
 </section>
 </template>

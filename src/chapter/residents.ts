@@ -21,10 +21,6 @@ export function residentPresent(g:Run,key:string) {
 export function residentId(key:string) {
   return key==='f1.s'?'f3.J':key
 }
-export function relation(g:Run,key:string) {
-  if (mentorKeys.indexOf(key)===g.job && g.classDone || key==='hall.L' && g.victory) return '信任'
-  return g.flags[key]?'认识':'初见'
-}
 
 /** 记录调查与初见，首次找到本职教材时交给玩家。 */
 export function investigate(g:Run, o:Site) {

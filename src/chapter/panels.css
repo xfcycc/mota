@@ -51,7 +51,6 @@ button.entry,button.report { display:block;width:100%;text-align:left;font-weigh
 .entryGrid .entry { margin:0 }
 .entry.done { background:#1c293e }
 .entry.done h3 { color:#97b7c2 }
-.entry.storyEntry { background:#254145;border-color:#426969 }
 .itemLine { gap:13px }
 .itemLine>div:not(.saveActions) { flex:1;min-width:0 }
 .itemLine>.art { width:48px }
@@ -67,7 +66,6 @@ button.entry,button.report { display:block;width:100%;text-align:left;font-weigh
 .levelPreview { display:inline-block }
 .nameField,.itemSelect { display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;margin:15px 0 }
 .nameField input,select { max-width:100%;background:#161d31;border:1px solid #647498;border-radius:4px;min-height:40px;padding:7px 11px }
-.chapterSelect { width:100%;font-weight:700;color:var(--deep) }
 .nameField input { width:60%;font-size:16px }
 .statGrid { display:grid;grid-template-columns:repeat(auto-fit,minmax(75px,1fr));margin:13px 0;gap:6px }
 .mentor .statGrid { grid-template-columns:repeat(3,1fr) }
