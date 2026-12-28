@@ -129,7 +129,7 @@ watch([speaking,past,hidden,auto,full,voice.busy],([current,reading,away,play,sh
       </div>
     </section>
     <template v-else>
-      <div class="advanceArea" :class="{illustrated:line.picture}" :style="line.picture?{'--still':'cell' in line.picture?'radial-gradient(#7a533f,#182439 75%)':'url('+line.picture.url+')'}:undefined" @click="advance">
+      <div class="advanceArea" :class="{illustrated:line.picture}" :style="line.picture?{'--still':'url('+line.picture.url+')'}:undefined" @click="advance">
         <StoryPicture v-if="line.picture" :picture="line.picture"/>
       </div>
       <aside v-if="line.evidence" class="discoveryPreview panel" aria-label="现场线索">

@@ -1,23 +1,24 @@
-import moments from './art/guests/moments.png'
-
 // 按台本段号和段内台词序号定位，续播从半段开始时仍能取到当前镜头。
 const pictures=import.meta.glob<string>('./art/case/story/*.webp',{eager:true,import:'default'})
 function still(cue:string,start:number,end:number,file:string,name:string) {
   return {cue,start,end,name,url:pictures['./art/case/story/'+file+'.webp']}
 }
 export interface Still {
-  cue:string;start:number;end:number;name:string;url:string;cell?:number
+  cue:string;start:number;end:number;name:string;url:string
 }
 export const stills:Still[]=[
-  ...['窗台上的一家子','御坂美琴','黄蓉','露西亚','厉先生','孙悟空'].map((name,i)=>({
-    cue:i===0?'file1.end':'file'+(i+1)+'.open',start:1,end:4,name,url:moments,cell:i,
-  })),
+  still('file1.end',1,4,'cats','床单下的一家子'),
+  still('file2.open',1,4,'timer','御坂美琴'),
+  still('file3.open',1,4,'drawer','黄蓉'),
+  still('file4.open',1,4,'coin','露西亚'),
+  still('file5.open',1,4,'root','厉先生'),
+  still('file6.open',3,4,'monkey','孙悟空'),
   still('002',5,9,'debt','赊三串'),
   still('005',1,7,'will','纸鸟与飞剑'),
   still('015',2,6,'reflection','铜冠里的倒影'),
   still('016',1,3,'pupil','还给我'),
   still('016',4,6,'release','松剑的次序'),
-  still('030-2',5,7,'sleeve','空袖'),
+  still('030-2',5,7,'sleeve','墙上的剑影'),
   still('044',2,6,'pearl','砖缝里的珍珠'),
   still('049',2,4,'bet','堵住传声管'),
   still('058',1,4,'claim','我的金币呢'),

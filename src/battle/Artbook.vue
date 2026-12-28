@@ -192,7 +192,6 @@ h2 { font-size:18px;color:var(--deep) }
 .mapBook { display:grid;grid-template-columns:280px minmax(0,1fr);align-items:start;gap:16px }
 .illustrations { display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:12px;padding:12px;align-items:center }
 .illustrations .storyStill { width:100%;max-height:max(240px,100svh - 208px);object-fit:contain;border-radius:4px }
-.illustrations svg.storyStill { width:auto;max-width:100%;justify-self:center;height:auto }
 .illustrations .locations { display:grid;max-height:max(200px,100svh - 208px) }
 .illustrations .locations b { min-width:3.2em }
 .maps,.catalog { padding:20px }

@@ -48,7 +48,6 @@
 .illustrated .storyStill {
   width:min(100%,1050px);height:100%;min-height:0;object-fit:contain;filter:drop-shadow(0 8px 18px #04031388)
 }
-.illustrated svg.storyStill { max-width:100%;min-width:0 }
 .illustrated:has(+.discoveryPreview) { padding-bottom:calc(var(--deck) + 132px + env(safe-area-inset-bottom)) }
 @media (min-width:600px) and (max-height:570px) {
   .illustrated { padding-top:37px;padding-bottom:calc(var(--deck) + 13px) }
